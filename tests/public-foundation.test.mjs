@@ -136,7 +136,7 @@ test("public language switcher shows compact flags beside the brand without mobi
   );
   assert.match(
     mobileNavigation,
-    /<div className="shrink-0 min-\[1600px\]:hidden">/,
+    /<div\s+className="shrink-0 min-\[1600px\]:hidden"\s+onBlur=/,
   );
   assert.doesNotMatch(languageSwitcher, /className="[^"]*\bhidden\b/);
   assert.match(
@@ -195,4 +195,14 @@ test("public shell reserves viewport space and footer copyright meets contrast",
 test("root layout declares the configured smooth scroll behavior", () => {
   assert.match(globalStyles, /scroll-behavior:\s*smooth/);
   assert.match(rootLayout, /data-scroll-behavior="smooth"/);
+});
+
+test("mobile navigation scrolls within the viewport above isolated Leaflet panes", () => {
+  assert.match(mobileNavigation, /max-h-\[calc\(100dvh-100%\)\]/);
+  assert.match(mobileNavigation, /overflow-y-auto/);
+  assert.match(mobileNavigation, /scroll-py-2/);
+  assert.match(
+    read("features/public-map/public-map-leaflet.tsx"),
+    /className="relative isolate overflow-hidden/,
+  );
 });

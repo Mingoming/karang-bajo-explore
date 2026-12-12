@@ -33,7 +33,16 @@ export function PublicMobileNavigation({
   }, [isOpen]);
 
   return (
-    <div className="shrink-0 min-[1600px]:hidden">
+    <div
+      className="shrink-0 min-[1600px]:hidden"
+      onBlur={(event) => {
+        if (
+          event.relatedTarget &&
+          !event.currentTarget.contains(event.relatedTarget)
+        )
+          setIsOpen(false);
+      }}
+    >
       <button
         ref={triggerRef}
         type="button"
@@ -52,7 +61,7 @@ export function PublicMobileNavigation({
       {isOpen ? (
         <div
           id="navigasi-publik-mobile"
-          className="absolute top-full right-0 left-0 border-t border-emerald-950/10 bg-stone-50 px-5 py-5 shadow-xl"
+          className="absolute top-full right-0 left-0 max-h-[calc(100dvh-100%)] overflow-y-auto overscroll-contain scroll-py-2 border-t border-emerald-950/10 bg-stone-50 px-5 py-5 shadow-xl"
         >
           <div className="mb-3 flex items-center justify-between">
             <p className="font-serif text-lg font-bold">

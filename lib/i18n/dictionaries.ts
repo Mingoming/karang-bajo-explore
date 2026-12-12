@@ -26,6 +26,11 @@ const idDictionary = {
   },
   languageSwitcher: {
     label: "Pilihan bahasa",
+    checking: "Sedang memeriksa versi bahasa Inggris…",
+    missing: "Halaman ini belum tersedia dalam bahasa Inggris.",
+    failed: "Ketersediaan versi bahasa Inggris belum bisa dicek.",
+    stay: "Tetap di halaman ini",
+    openList: "Buka daftar {category} dalam bahasa Inggris",
     current: "Bahasa saat ini",
     id: "Bahasa Indonesia",
     en: "English",
@@ -136,6 +141,11 @@ const enDictionary = {
   },
   languageSwitcher: {
     label: "Language selection",
+    checking: "Checking the English version…",
+    missing: "This page is not yet available in English.",
+    failed: "We couldn’t check whether the English version is available.",
+    stay: "Stay on this page",
+    openList: "Open the {category} list in English",
     current: "Current language",
     id: "Bahasa Indonesia",
     en: "English",

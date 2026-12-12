@@ -5,6 +5,7 @@ import test from "node:test";
 import { getPublicNavigation } from "../config/public-navigation.ts";
 import {
   getEquivalentPublicRoute,
+  resolveEnglishDetail,
   getPublicRoute,
   PUBLIC_DETAIL_ROUTE_MANIFEST,
   PUBLIC_ROUTE_KEYS,
@@ -473,4 +474,28 @@ test("unsupported English routes use localized not-found UI", () => {
   assert.doesNotMatch(englishNotFound, /href="\/kontak"/);
 
   assert.match(englishCatchAll, /notFound\(\)/);
+});
+
+test("English detail checks distinguish missing translations from lookup failures", async () => {
+  const loaders = {
+    tourismPackages: async () => ({ kind: "not-found" }),
+    homestays: async () => ({ kind: "error" }),
+    traditionalHouses: async () => {
+      throw new Error("unavailable");
+    },
+    destinations: async (slug) => ({
+      kind: slug === "kampung-adat-karang-bajo" ? "ready" : "not-found",
+    }),
+  };
+  for (const [path, expected] of [
+    ["/paket-wisata/cihuy", "not-found"],
+    ["/homestay/kaki-rinjani", "error"],
+    ["/rumah-adat/rumah-adat-singgan-ancak", "error"],
+    ["/destinasi/kampung-adat-karang-bajo", "ready"],
+    ["/destinasi", "error"],
+    ["/destinasi/a%2Fb", "error"],
+    ["/en/destinations/kampung-adat-karang-bajo", "error"],
+  ]) {
+    assert.equal(await resolveEnglishDetail(path, loaders), expected, path);
+  }
 });

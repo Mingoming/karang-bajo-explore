@@ -165,7 +165,7 @@ export default function PublicMapLeaflet({
   const initialMarker = markers[0];
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-slate-100 shadow-sm">
+    <div className="relative isolate overflow-hidden rounded-3xl border border-slate-200 bg-slate-100 shadow-sm">
       <MapContainer
         center={[initialMarker.latitude, initialMarker.longitude]}
         zoom={15}
