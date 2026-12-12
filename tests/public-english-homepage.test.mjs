@@ -36,9 +36,10 @@ test("English homepage exposes every supported English public route", () => {
     assert.match(page, new RegExp(`id=\\"${section}\\"`));
   }
 
-  assert.match(page, /<PublicHero[\s\S]*?primaryHref=/);
-  assert.match(page, /<PublicHero[\s\S]*?secondaryHref=/);
-  assert.match(page, /<EmptyContentState/);
+  assert.match(page, /<PublicHero[\s\S]*?destinations=\{destinations\}/);
+  assert.match(hero, /destinations\.length > 0/);
+  assert.doesNotMatch(hero, /secondaryHref/);
+  assert.match(page, /profileResult\.kind === "ready"/);
 });
 
 test("English homepage uses approved English loaders and fail-closed list results", () => {
@@ -70,7 +71,7 @@ test("English homepage uses approved English loaders and fail-closed list result
 });
 
 test("English homepage embeds the map directly after the profile without full map UI", () => {
-  const profilePosition = page.indexOf("<EnglishVillageProfileSection");
+  const profilePosition = page.indexOf('id="english-village-profile"');
   const mapPosition = page.indexOf('id="english-tourism-map"');
   const destinationsPosition = page.indexOf('id="english-destinations"');
 
@@ -141,9 +142,8 @@ test("English homepage has no stale foundation copy or Indonesian card fallback"
   }
 
   assert.match(card, /copy\?: PublicContentCardCopy/);
-  assert.match(page, /copy=\{ENGLISH_CARD_COPY\}/);
-  assert.match(page, /summary: tourismPackage\.summary/);
-  assert.match(page, /primaryImage: tourismPackage\.primaryImage/);
+  assert.match(page, /<GuideLinks[\s\S]*?packages\.map/);
+  assert.match(page, /title: item\.name/);
   assert.doesNotMatch(page, /tourismPackage\.(?:description|itinerary)/);
   assert.doesNotMatch(
     page,
@@ -151,9 +151,9 @@ test("English homepage has no stale foundation copy or Indonesian card fallback"
   );
 });
 
-test("English card copy remains explicit while Indonesian card defaults remain available", () => {
+test("English links use the dictionary while Indonesian card defaults remain available", () => {
   assert.match(card, /const INDONESIAN_COPY/);
   assert.match(card, /detailAction: "Lihat detail"/);
   assert.match(card, /copy = INDONESIAN_COPY/);
-  assert.match(page, /detailAction: "View details"/);
+  assert.match(page, /dictionary\.navigation\.destinations/);
 });

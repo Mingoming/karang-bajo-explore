@@ -386,7 +386,11 @@ test("English detail requires an eligible translated primary image", () => {
     modelSource,
     /if \(!destination\.primaryImage\) return \{ kind: "not-found" \}/,
   );
-  assert.match(detailPage, /primaryImage\?\.altText \?\? destination\.name/);
+  assert.match(
+    detailPage,
+    /image\.altText\.trim\(\)\.length > 1\s+\? image\.altText\s+: destination\.name/,
+  );
+  assert.match(detailPage, /mapHref: PUBLIC_ENGLISH_TOURISM_MAP_PATH/);
   assert.doesNotMatch(detailPage, /thumbnail_path|thumbnail_bucket/);
   assert.doesNotMatch(
     loaderSource,

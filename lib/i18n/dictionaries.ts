@@ -50,12 +50,11 @@ const idDictionary = {
     metadataDescription:
       "Jelajahi destinasi, budaya, homestay, UMKM, paket wisata, dan acara di Desa Karang Bajo.",
     hero: {
-      eyebrow: "Desa Karang Bajo",
-      title: "Jelajahi Alam, Budaya, dan Tradisi",
+      eyebrow: "Bayan · Lombok Utara",
+      title: "Jelajah Karang Bajo",
       description:
-        "Fondasi informasi pariwisata yang menghimpun konten terbit dan terverifikasi tentang Desa Karang Bajo.",
-      primaryAction: "Jelajahi destinasi",
-      secondaryAction: "Mengenal desa",
+        "Di antara bale dan berugak Kampu Karang Bajo, kenali cara masyarakat Adat Bayan bermusyawarah dan merayakan Maulid Adat.",
+      primaryAction: "Jelajahi Destinasi",
     },
     availability: {
       eyebrow: "Informasi terverifikasi",
@@ -163,14 +162,13 @@ const enDictionary = {
   home: {
     metadataTitle: "Home",
     metadataDescription:
-      "Explore approved English information about Karang Bajo Village, its destinations, cultural places, stays, local businesses, and tourism map.",
+      "Explore Karang Bajo Village, its destinations, cultural places, stays, local businesses, and tourism map.",
     hero: {
-      eyebrow: "Karang Bajo Village",
-      title: "Explore Nature, Culture, and Tradition",
+      eyebrow: "Bayan · North Lombok",
+      title: "Explore Karang Bajo",
       description:
-        "Discover approved English information about the village, its places, culture, stays, local businesses, and mapped locations.",
-      primaryAction: "Explore destinations",
-      secondaryAction: "View the Village Profile",
+        "Discover the bale and berugak of Kampu Karang Bajo, where the Bayan community gathers for customary meetings and Maulid celebrations.",
+      primaryAction: "Explore Destinations",
     },
     availability: {
       eyebrow: "Published English information",
@@ -180,7 +178,7 @@ const enDictionary = {
     },
     contact: {
       eyebrow: "Karang Bajo Explore",
-      title: "Ask about visiting Karang Bajo through the official channel",
+      title: "Planning a visit?",
       button: "Contact Village WhatsApp",
       accessibleLabel: "Contact Karang Bajo Village through WhatsApp",
       unavailable: "The official WhatsApp channel is not available yet.",

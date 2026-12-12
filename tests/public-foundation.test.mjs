@@ -59,8 +59,8 @@ test("homepage presentation has exactly one primary heading", () => {
   assert.equal([page, hero].join("\n").match(/<h1\b/g)?.length, 1);
 });
 
-test("all Milestone 1 homepage sections are represented", () => {
-  assert.match(page, /<PublicHero locale="id"/);
+test("homepage uses a single destination action and only populated collections", () => {
+  assert.match(page, /<PublicHero[\s\S]*?locale="id"/);
   for (const sectionId of [
     "profil-desa",
     "destinasi",
@@ -72,7 +72,15 @@ test("all Milestone 1 homepage sections are represented", () => {
   ]) {
     assert.match(page, new RegExp(`id="${sectionId}"`));
   }
-  assert.match(page, /Mulai mengenal Karang Bajo/);
+  const hero = read("components/public/public-hero.tsx");
+  assert.match(hero, /destinations\.length > 0/);
+  assert.match(hero, /getPublicRoute\("destinations", locale\)/);
+  assert.doesNotMatch(hero, /secondaryAction|blur-3xl/);
+  assert.match(
+    read("components/public/guide-links.tsx"),
+    /if \(!items.length\) return null/,
+  );
+  assert.match(hero, /kampung-adat-karang-bajo/);
 });
 
 test("homepage embeds the map immediately after Village Profile without a duplicate CTA", () => {
@@ -109,72 +117,21 @@ test("mobile navigation exposes explicit controls and closes on navigation", () 
   );
 });
 
-test("public language switcher shows compact flags beside the brand without mobile duplication", () => {
-  assert.match(
-    header,
-    /<LanguageSwitcher locale=\{locale\} dictionary=\{dictionary\} \/>/,
-  );
+test("shared header keeps a complete wordmark, desktop links and one language control", () => {
   assert.equal(header.match(/<LanguageSwitcher\b/g)?.length, 1);
-  const brandLink = header.match(/<Link[\s\S]*?<\/Link>/)?.[0];
-  assert.ok(brandLink);
-  assert.doesNotMatch(brandLink, /\bflex-1\b/);
-  assert.match(
-    header,
-    /<PublicContainer className="relative flex min-h-20 items-center justify-between gap-3 sm:gap-6 min-\[1600px\]:max-w-\[1800px\] min-\[1600px\]:px-4">/,
-  );
-  assert.match(
-    header,
-    /<div className="flex min-w-0 flex-initial items-center gap-2 sm:gap-3">[\s\S]*?<\/Link>[\s\S]*?<LanguageSwitcher locale=\{locale\} dictionary=\{dictionary\} \/>[\s\S]*?<\/div>/,
-  );
-  assert.match(
-    header,
-    /<div className="hidden shrink-0 items-center gap-2 min-\[1600px\]:flex">[\s\S]*?<PublicNavigationLinks/s,
-  );
-  assert.match(
-    header,
-    /<LanguageSwitcher[\s\S]*?\/>[\s\S]*?<\/div>\s*\n\s*\n\s*<div className="hidden shrink-0 items-center gap-2 min-\[1600px\]:flex/s,
-  );
-  assert.match(
-    mobileNavigation,
-    /<div\s+className="shrink-0 min-\[1600px\]:hidden"\s+onBlur=/,
-  );
-  assert.doesNotMatch(languageSwitcher, /className="[^"]*\bhidden\b/);
-  assert.match(
-    languageSwitcher,
-    /currentFlagSrc =\s*locale === "id"\s*\? "\/icons\/flags\/indonesia\.svg"\s*:\s*"\/icons\/flags\/united-kingdom\.svg"/s,
-  );
-  assert.match(
-    languageSwitcher,
-    /targetFlagSrc =\s*targetLocale === "id"\s*\? "\/icons\/flags\/indonesia\.svg"\s*:\s*"\/icons\/flags\/united-kingdom\.svg"/s,
-  );
-  assert.match(languageSwitcher, /aria-current="page"/);
+  assert.doesNotMatch(mobileNavigation, /LanguageSwitcher/);
+  assert.match(header, /wordmark-terang\.svg/);
+  assert.ok(existsSync("public/guide/wordmark-terang.svg"));
+  assert.match(header, /alt="Karang Bajo Explore"/);
+  assert.doesNotMatch(header, /truncate|1600px/);
+  assert.match(header, /hidden lg:block[\s\S]*<PublicNavigationLinks/);
+  assert.match(mobileNavigation, /lg:hidden/);
+  assert.match(mobileNavigation, /onBlur=/);
   assert.match(languageSwitcher, /aria-label=\{currentLabel\}/);
   assert.match(languageSwitcher, /aria-label=\{targetLabel\}/);
-  assert.match(
-    languageSwitcher,
-    /<Image[\s\S]*?src=\{currentFlagSrc\}[\s\S]*?alt=""[\s\S]*?aria-hidden="true"[\s\S]*?width=\{24\}[\s\S]*?height=\{16\}/,
-  );
-  assert.match(
-    languageSwitcher,
-    /<Image[\s\S]*?src=\{targetFlagSrc\}[\s\S]*?alt=""[\s\S]*?aria-hidden="true"[\s\S]*?width=\{24\}[\s\S]*?height=\{16\}/,
-  );
-  assert.equal(languageSwitcher.match(/<Image\b/g)?.length, 2);
-  assert.equal(
-    languageSwitcher.match(/className="h-4 w-6 shrink-0"/g)?.length,
-    2,
-  );
-  assert.doesNotMatch(
-    languageSwitcher,
-    />\s*\{(?:currentLabel|targetLabel)\}\s*</,
-  );
-  assert.doesNotMatch(languageSwitcher, />\s*(?:ID|GB)\s*</);
-  assert.doesNotMatch(languageSwitcher, /[\u{1f1e6}-\u{1f1ff}]/u);
-  assert.match(languageSwitcher, /hrefLang=\{targetLocale\}/);
-  assert.match(languageSwitcher, /lang=\{targetLocale\}/);
-  assert.match(languageSwitcher, /aria-hidden="true"/);
-  assert.equal(existsSync("public/icons/flags/indonesia.svg"), true);
-  assert.equal(existsSync("public/icons/flags/united-kingdom.svg"), true);
-  assert.doesNotMatch(mobileNavigation, /LanguageSwitcher/);
+  assert.match(languageSwitcher, /aria-haspopup="dialog"/);
+  assert.match(languageSwitcher, /targetLocale\.toUpperCase\(\)/);
+  assert.match(languageSwitcher, /locale\.toUpperCase\(\)/);
 });
 
 test("public foundation presentation has no migration dependency", () => {
@@ -205,4 +162,20 @@ test("mobile navigation scrolls within the viewport above isolated Leaflet panes
     read("features/public-map/public-map-leaflet.tsx"),
     /className="relative isolate overflow-hidden/,
   );
+});
+
+test("homepage filters shared navigation against rendered collections in each locale", () => {
+  const css = read("components/public/guide.module.css");
+  for (const component of [
+    mobileNavigation,
+    read("components/public/public-navigation-links.tsx"),
+    footer,
+  ]) {
+    assert.match(component, /data-route=\{item.key\}/);
+  }
+  for (const { key } of PUBLIC_NAVIGATION) {
+    if (key !== "contact" && key !== "home")
+      assert.ok(css.includes(`[data-route="${key}"]`));
+  }
+  assert.match(css, /:has\(> main \.hero\)/);
 });

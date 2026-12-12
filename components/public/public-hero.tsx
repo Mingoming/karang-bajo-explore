@@ -1,68 +1,78 @@
 import Link from "next/link";
-
+import { getPublicRoute } from "@/config/public-routes";
+import type { PublicDestination } from "@/features/public-destinations/model";
 import type { PublicDictionary } from "@/lib/i18n/dictionaries";
 import type { PublicLocale } from "@/lib/i18n/locale";
-import {
-  PUBLIC_ENGLISH_DESTINATIONS_PATH,
-  PUBLIC_ENGLISH_VILLAGE_PROFILE_PATH,
-} from "@/config/public-routes";
-
-import { PublicContainer } from "./public-container";
+import { DestinationImage } from "./destination-image";
+import styles from "./guide.module.css";
 
 export function PublicHero({
   locale,
   dictionary,
-  primaryHref: primaryHrefOverride,
-  secondaryHref: secondaryHrefOverride,
+  hasMap,
+  destinations,
 }: Readonly<{
   locale: PublicLocale;
+  hasMap: boolean;
   dictionary: PublicDictionary;
-  primaryHref?: string;
-  secondaryHref?: string;
+  destinations: readonly PublicDestination[];
 }>) {
-  const primaryHref =
-    primaryHrefOverride ??
-    (locale === "id" ? "/#destinasi" : PUBLIC_ENGLISH_DESTINATIONS_PATH);
-  const secondaryHref =
-    secondaryHrefOverride ??
-    (locale === "id" ? "/#profil-desa" : PUBLIC_ENGLISH_VILLAGE_PROFILE_PATH);
-
+  const copy = dictionary.home.hero;
+  const featured =
+    destinations.find(
+      (item) => item.slug === "kampung-adat-karang-bajo" && item.primaryImage,
+    ) ?? destinations.find((item) => item.primaryImage);
+  const href = getPublicRoute("destinations", locale);
+  const photo = featured?.primaryImage;
   return (
-    <section className="relative isolate overflow-hidden bg-emerald-950 py-20 text-white sm:py-28 lg:py-32">
-      <div
-        className="absolute inset-0 -z-10 opacity-40"
-        aria-hidden="true"
-      >
-        <div className="absolute -top-32 right-[-8rem] h-96 w-96 rounded-full bg-emerald-600 blur-3xl" />
-        <div className="absolute bottom-[-12rem] left-[-6rem] h-96 w-96 rounded-full bg-amber-400/40 blur-3xl" />
-      </div>
-      <PublicContainer>
-        <div className="max-w-4xl">
-          <p className="text-sm font-bold tracking-[0.2em] text-amber-300 uppercase">
-            {dictionary.home.hero.eyebrow}
-          </p>
-          <h1 className="mt-5 break-words font-serif text-4xl font-bold tracking-tight text-balance sm:text-6xl lg:text-7xl">
-            {dictionary.home.hero.title}
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-emerald-50/85 sm:text-xl">
-            {dictionary.home.hero.description}
-          </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <Link
-              href={primaryHref}
-              className="inline-flex min-h-12 items-center justify-center rounded-full bg-amber-300 px-6 py-3 font-bold text-emerald-950 transition-colors hover:bg-amber-200 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-amber-200 motion-reduce:transition-none"
-            >
-              {dictionary.home.hero.primaryAction}
+    <>
+      <section className={styles.hero}>
+        <div>
+          <p className={styles.kicker}>{copy.eyebrow}</p>
+          <h1>{copy.title}</h1>
+          <p className={styles.intro}>{copy.description}</p>
+          {href && destinations.length > 0 && (
+            <Link className={styles.action} href={href}>
+              {copy.primaryAction} <span aria-hidden="true">→</span>
             </Link>
-            <Link
-              href={secondaryHref}
-              className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/35 px-6 py-3 font-bold text-white transition-colors hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none"
-            >
-              {dictionary.home.hero.secondaryAction}
-            </Link>
-          </div>
+          )}
         </div>
-      </PublicContainer>
-    </section>
+        {featured && photo && href && (
+          <figure>
+            <DestinationImage
+              src={photo.signedUrl}
+              alt={
+                photo.altText.trim().length > 1 ? photo.altText : featured.name
+              }
+              highPriority
+              sizes="(max-width: 767px) 100vw, 55vw"
+              className={styles.heroPhoto}
+            />
+            <figcaption>{photo.caption || featured.name}</figcaption>
+          </figure>
+        )}
+      </section>
+      <nav
+        className={styles.shortcuts}
+        aria-label={
+          locale === "id" ? "Pintasan kunjungan" : "Visitor shortcuts"
+        }
+      >
+        {featured && href && (
+          <Link href={`${href}/${encodeURIComponent(featured.slug)}`}>
+            {locale === "id" ? "Panduan kunjungan" : "Visitor guide"}{" "}
+            <span aria-hidden="true">↗</span>
+          </Link>
+        )}
+        {hasMap && (
+          <Link href={getPublicRoute("tourismMap", locale)!}>
+            {dictionary.navigation.tourismMap} <span aria-hidden="true">↗</span>
+          </Link>
+        )}
+        <Link href={getPublicRoute("contact", locale)!}>
+          {dictionary.navigation.contact} <span aria-hidden="true">↗</span>
+        </Link>
+      </nav>
+    </>
   );
 }

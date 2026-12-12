@@ -49,7 +49,7 @@ export async function PublicFooter({
           </p>
           <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
             {navigation.map((item) => (
-              <li key={item.href}>
+              <li key={item.href} data-route={item.key}>
                 <Link
                   href={item.href}
                   className="rounded-sm text-slate-400 hover:text-white focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-amber-300"

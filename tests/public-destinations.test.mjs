@@ -144,8 +144,25 @@ test("the entire destination card remains linked", () => {
 });
 
 test("destination location summary links to the implemented tourism map", () => {
-  assert.match(destinationLocationSummary, /href="\/peta-wisata"/);
-  assert.match(destinationLocationSummary, />\s*Lihat peta wisata\s*</);
+  assert.match(
+    destinationLocationSummary,
+    /copy\?\.mapHref \?\? "\/peta-wisata"/,
+  );
+  assert.match(destinationLocationSummary, /Lihat peta wisata/);
+  assert.match(destinationLocationSummary, /isValidPublicMapCoordinate/);
+  assert.match(
+    destinationLocationSummary,
+    /getPublicMapNavigationUrl\(destination\)/,
+  );
+  for (const detail of [
+    detailPage,
+    read("app/en/destinations/[slug]/page.tsx"),
+  ]) {
+    assert.match(
+      detail,
+      /destination\.priceNote[\s\S]*<DestinationLocationSummary[\s\S]*destination\.description[\s\S]*<DestinationGallery/,
+    );
+  }
 
   assert.doesNotMatch(
     destinationLocationSummary,
