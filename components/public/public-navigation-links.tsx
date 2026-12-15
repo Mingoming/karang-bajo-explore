@@ -3,54 +3,61 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  getPublicNavigation,
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+  navigationMenuTriggerStyle,
+} from "@/components/ui/navigation-menu";
+import {
+  getGuideNavigation,
   isPublicNavigationItemActive,
+  type PublicNavigationItem,
 } from "@/config/public-navigation";
 import type { PublicDictionary } from "@/lib/i18n/dictionaries";
 import type { PublicLocale } from "@/lib/i18n/locale";
-import styles from "./guide.module.css";
 
 export function PublicNavigationLinks({
   locale,
   dictionary,
 }: Readonly<{ locale: PublicLocale; dictionary: PublicDictionary }>) {
   const pathname = usePathname();
-  const labels: Partial<typeof dictionary.navigation> =
-    locale === "id"
-      ? {
-          profile: "Desa",
-          tourismPackages: "Paket",
-          culturalEvents: "Agenda",
-          tourismMap: "Peta",
-        }
-      : {
-          profile: "Village",
-          tourismPackages: "Tours",
-          umkm: "Businesses",
-          traditionalHouses: "Houses",
-          culturalEvents: "Events",
-          tourismMap: "Map",
-        };
+  const { priority, groups } = getGuideNavigation(locale, dictionary);
+
+  function entry(item: PublicNavigationItem, direct = false) {
+    return (
+      <NavigationMenuLink
+        asChild
+        active={isPublicNavigationItemActive(pathname, item.href)}
+        className={direct ? navigationMenuTriggerStyle() : "min-h-11"}
+      >
+        <Link href={item.href}>{item.label}</Link>
+      </NavigationMenuLink>
+    );
+  }
   return (
-    <nav aria-label={dictionary.navigation.label}>
-      <ul className={styles.links}>
-        {getPublicNavigation(locale, dictionary)
-          .filter((item) => item.key !== "home")
-          .map((item) => (
-            <li key={item.href} data-route={item.key}>
-              <Link
-                href={item.href}
-                aria-current={
-                  isPublicNavigationItemActive(pathname, item.href)
-                    ? "page"
-                    : undefined
-                }
-              >
-                {labels[item.key] ?? item.label}
-              </Link>
-            </li>
-          ))}
-      </ul>
-    </nav>
+    <NavigationMenu viewport={false} aria-label={dictionary.navigation.label}>
+      <NavigationMenuList className="gap-1 xl:gap-3">
+        {priority.map((item) => (
+          <NavigationMenuItem key={item.key}>
+            {entry(item, true)}
+          </NavigationMenuItem>
+        ))}
+        {groups.map((group) => (
+          <NavigationMenuItem key={group.label}>
+            <NavigationMenuTrigger>{group.label}</NavigationMenuTrigger>
+            <NavigationMenuContent>
+              <ul className="w-56 p-1">
+                {group.items.map((item) => (
+                  <li key={item.key}>{entry(item)}</li>
+                ))}
+              </ul>
+            </NavigationMenuContent>
+          </NavigationMenuItem>
+        ))}
+      </NavigationMenuList>
+    </NavigationMenu>
   );
 }

@@ -285,7 +285,9 @@ test("language switcher uses real reciprocal links and semantic current state", 
   assert.match(source, /result === "ready"/);
   assert.match(source, /result === "not-found" \? "missing" : "failed"/);
   assert.match(source, /href=\{collection\}/);
-  assert.match(source, /method="dialog"/);
+  assert.match(source, /<DialogClose asChild>/);
+  assert.match(source, /<DialogDescription role="status"/);
+  assert.doesNotMatch(source, /<dialog|showModal/);
   assert.equal(PUBLIC_DICTIONARIES.id.languageSwitcher.id, "Bahasa Indonesia");
   assert.equal(PUBLIC_DICTIONARIES.en.languageSwitcher.en, "English");
   assert.equal(existsSync("public/icons/flags/indonesia.svg"), true);

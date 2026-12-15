@@ -33,13 +33,13 @@ export async function PublicFooter({
         : { kind: "unavailable" as const };
 
   return (
-    <footer className="border-t border-white/10 bg-slate-950 py-12 text-slate-200">
+    <footer className="bg-primary pt-14 pb-28 font-guide text-white/80 sm:pb-12">
       <PublicContainer className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr]">
         <div>
-          <p className="font-serif text-2xl font-bold text-white">
+          <p className="pr-16 font-heading text-4xl font-extrabold text-white sm:pr-0">
             {SITE_CONFIG.name}
           </p>
-          <p className="mt-3 max-w-md leading-7 text-slate-400">
+          <p className="mt-3 max-w-md pr-16 leading-7 sm:pr-0">
             {dictionary.footer.description}
           </p>
         </div>
@@ -47,12 +47,12 @@ export async function PublicFooter({
           <p className="font-bold text-white">
             {dictionary.footer.navigationHeading}
           </p>
-          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 pr-14 text-sm sm:pr-0">
             {navigation.map((item) => (
               <li key={item.href} data-route={item.key}>
                 <Link
                   href={item.href}
-                  className="rounded-sm text-slate-400 hover:text-white focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-amber-300"
+                  className="rounded-sm hover:text-white hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-straw"
                 >
                   {item.label}
                 </Link>
@@ -69,25 +69,25 @@ export async function PublicFooter({
               href={contactAction.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 inline-flex min-h-11 items-center rounded-full border border-emerald-300 px-4 py-2 text-sm font-bold text-emerald-200 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-amber-300"
+              className="mt-4 inline-flex min-h-11 items-center border border-white/60 px-4 py-2 font-semibold text-white hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-straw"
             >
               {dictionary.footer.whatsapp}
             </a>
           ) : contactAction.kind === "contact-page" ? (
             <Link
               href="/kontak"
-              className="mt-4 inline-flex min-h-11 items-center text-sm font-bold text-slate-300 hover:text-white focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-amber-300"
+              className="mt-4 inline-flex min-h-11 items-center text-sm font-bold hover:text-white hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-straw"
             >
               {dictionary.footer.contact}
             </Link>
           ) : (
-            <p className="mt-4 text-sm leading-6 text-slate-400">
+            <p className="mt-4 text-sm leading-6 text-white/70">
               {dictionary.footer.unavailable}
             </p>
           )}
         </div>
       </PublicContainer>
-      <PublicContainer className="mt-10 border-t border-white/10 pt-6 text-sm text-slate-400">
+      <PublicContainer className="mt-10 border-t border-white/10 pt-6 pr-20 text-sm text-white/70 sm:pr-8">
         <p>
           © {year} {SITE_CONFIG.name}. {dictionary.footer.copyright}
         </p>

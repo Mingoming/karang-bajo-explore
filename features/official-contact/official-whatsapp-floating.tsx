@@ -32,12 +32,13 @@ export async function OfficialWhatsappFloating({
       target="_blank"
       rel="noopener noreferrer"
       aria-label={label}
-      className="fixed right-4 bottom-4 z-30 inline-flex min-h-12 min-w-12 items-center justify-center rounded-full bg-[#25D366] p-3 text-white shadow-lg shadow-emerald-950/25 transition-transform hover:scale-105 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-amber-300 motion-reduce:transition-none sm:right-6 sm:bottom-6"
+      // Under the header (z-40) and the Sheet/Dialog layers (z-50).
+      className="fixed right-4 bottom-4 z-30 mr-[env(safe-area-inset-right)] mb-[env(safe-area-inset-bottom)] inline-flex min-h-12 min-w-12 items-center justify-center rounded-full bg-[#128c4a] p-3 text-white ring-2 ring-white hover:bg-[#0e733d] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-primary sm:right-6 sm:bottom-6 sm:size-14"
     >
       <svg
         aria-hidden="true"
         viewBox="0 0 24 24"
-        className="size-6"
+        className="size-6 sm:size-7"
         fill="none"
       >
         <path

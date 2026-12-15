@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
-import { PUBLIC_NAVIGATION } from "../config/public-navigation.ts";
+import { PUBLIC_DICTIONARIES } from "../lib/i18n/dictionaries.ts";
+import {
+  isPublicNavigationItemActive,
+  getGuideNavigation,
+  PUBLIC_NAVIGATION,
+} from "../config/public-navigation.ts";
 const read = (path) => readFileSync(path, "utf8");
 const page = read("app/(public)/page.tsx");
 const layout = read("app/(public)/layout.tsx");
@@ -83,14 +88,14 @@ test("homepage uses a single destination action and only populated collections",
   assert.match(hero, /kampung-adat-karang-bajo/);
 });
 
-test("homepage embeds the map immediately after Village Profile without a duplicate CTA", () => {
+test("homepage leads to destinations before the embedded map without a duplicate CTA", () => {
   const profilePosition = page.indexOf('id="profil-desa"');
   const mapPosition = page.indexOf('id="peta-wisata"');
   const destinationsPosition = page.indexOf('id="destinasi"');
 
   assert.ok(profilePosition >= 0);
-  assert.ok(mapPosition > profilePosition);
-  assert.ok(destinationsPosition > mapPosition);
+  assert.ok(destinationsPosition > profilePosition);
+  assert.ok(mapPosition > destinationsPosition);
   assert.match(page, /getPublishedPublicMapData\(\)/);
   assert.match(
     page,
@@ -107,29 +112,99 @@ test("public presentation imports neither admin code nor service-role configurat
   assert.doesNotMatch(publicSources, /SERVICE_ROLE|service-role|service_role/i);
 });
 
-test("mobile navigation exposes explicit controls and closes on navigation", () => {
-  assert.match(mobileNavigation, /aria-expanded={isOpen}/);
-  assert.match(mobileNavigation, /aria-controls="navigasi-publik-mobile"/);
-  assert.match(mobileNavigation, /dictionary\.navigation\.closeButton/);
-  assert.equal(
-    mobileNavigation.includes("onClick={() => setIsOpen(false)}"),
-    true,
+test("both menus keep every route once with the same priority destinations", () => {
+  for (const locale of ["id", "en"]) {
+    const dictionary = PUBLIC_DICTIONARIES[locale];
+    const { home, priority, groups } = getGuideNavigation(locale, dictionary);
+    assert.deepEqual(
+      priority.map((i) => i.key),
+      ["destinations", "tourismMap", "contact"],
+    );
+    const items = [
+      ...home,
+      ...priority,
+      ...groups.flatMap((group) => group.items),
+    ];
+    assert.deepEqual(
+      items.map((i) => i.key).sort(),
+      PUBLIC_NAVIGATION.map((i) => i.key).sort(),
+    );
+    for (const item of items)
+      assert.equal(item.href.startsWith("/en"), locale === "en");
+  }
+  const desktop = read("components/public/public-navigation-links.tsx");
+  for (const menu of [desktop, mobileNavigation])
+    assert.match(menu, /getGuideNavigation\(locale, dictionary\)/);
+  assert.match(desktop, /<NavigationMenuTrigger>/);
+  assert.match(desktop, /<NavigationMenuContent>/);
+  assert.match(mobileNavigation, /<SheetClose asChild>/);
+  assert.match(mobileNavigation, /labels\.closeButton/);
+});
+
+test("hero opens the destination list and map in the active language", () => {
+  const hero = read("components/public/public-hero.tsx");
+  assert.match(hero, /getPublicRoute\("destinations", locale\)/);
+  assert.match(hero, /getPublicRoute\("tourismMap", locale\)/);
+  assert.match(hero, /<Link href=\{destinationsHref\}>\{copy\.primaryAction\}/);
+  assert.match(hero, /<Link href=\{mapHref\}>\{copy\.mapAction\}/);
+  assert.equal(PUBLIC_DICTIONARIES.id.home.hero.mapAction, "Lihat peta");
+  assert.equal(PUBLIC_DICTIONARIES.en.home.hero.mapAction, "View map");
+  // Fees belong to the destination page, next to their notes.
+  assert.doesNotMatch(hero, /entranceFee|formatDestinationPrice/);
+});
+
+test("missing photos and fees have a fallback in both languages", () => {
+  assert.match(
+    read("components/public/public-hero.tsx"),
+    /primaryImage\?\.signedUrl/,
   );
+  assert.match(
+    read("components/public/destination-places.tsx"),
+    /item\.primaryImage\?\.signedUrl && \(/,
+  );
+  for (const [file, fallback] of [
+    [
+      "app/(public)/destinasi/[slug]/page.tsx",
+      /Informasi biaya belum tersedia/,
+    ],
+    ["app/en/destinations/[slug]/page.tsx", /entranceFeeUnavailable/],
+  ]) {
+    assert.match(read(file), /image\?\.signedUrl && \(/);
+    assert.match(read(file), fallback);
+  }
+});
+
+test("sample price and unlicensed photo labels stay out of the source", () => {
+  for (const folder of ["app", "components/public", "lib/i18n"])
+    for (const file of readdirSync(folder, { recursive: true }))
+      if (/\.tsx?$/.test(String(file)))
+        assert.doesNotMatch(
+          read(`${folder}/${file}`),
+          /40[.,]000|belum berizin|belum terverifikasi|not yet licensed/,
+          String(file),
+        );
+});
+
+test("guide actions and coordinates use shadcn primitives", () => {
+  const location = read("components/public/destination-location-summary.tsx");
+  for (const source of [read("components/public/public-hero.tsx"), location])
+    assert.match(source, /<Button asChild size="lg"/);
+  assert.match(location, /<CollapsibleTrigger asChild>/);
+  assert.match(location, /<CollapsibleContent>/);
+  assert.doesNotMatch(location, /<details/);
 });
 
 test("shared header keeps a complete wordmark, desktop links and one language control", () => {
   assert.equal(header.match(/<LanguageSwitcher\b/g)?.length, 1);
   assert.doesNotMatch(mobileNavigation, /LanguageSwitcher/);
-  assert.match(header, /wordmark-terang\.svg/);
-  assert.ok(existsSync("public/guide/wordmark-terang.svg"));
-  assert.match(header, /alt="Karang Bajo Explore"/);
+  assert.match(header, />\s*Karang Bajo Explore\s*<\/Link>/);
   assert.doesNotMatch(header, /truncate|1600px/);
   assert.match(header, /hidden lg:block[\s\S]*<PublicNavigationLinks/);
   assert.match(mobileNavigation, /lg:hidden/);
-  assert.match(mobileNavigation, /onBlur=/);
+  assert.match(mobileNavigation, /<SheetTrigger asChild>/);
   assert.match(languageSwitcher, /aria-label=\{currentLabel\}/);
   assert.match(languageSwitcher, /aria-label=\{targetLabel\}/);
-  assert.match(languageSwitcher, /aria-haspopup="dialog"/);
+  assert.match(languageSwitcher, /<DialogTrigger asChild>/);
   assert.match(languageSwitcher, /targetLocale\.toUpperCase\(\)/);
   assert.match(languageSwitcher, /locale\.toUpperCase\(\)/);
 });
@@ -141,11 +216,11 @@ test("public foundation presentation has no migration dependency", () => {
 test("public shell reserves viewport space and footer copyright meets contrast", () => {
   assert.match(
     shell,
-    /className="[^"]*\bflex\b[^"]*\bmin-h-screen\b[^"]*\bflex-col\b/,
+    /className=\{`\$\{publicFonts\} flex min-h-screen min-w-0 flex-col\b/,
   );
   assert.match(shell, /className="[^"]*\bmin-h-screen\b[^"]*\bflex-1\b/);
 
-  assert.match(footer, /pt-6 text-sm text-slate-400/);
+  assert.match(footer, /pt-6\b[^"]*text-sm text-white\/70/);
   assert.doesNotMatch(footer, /pt-6 text-sm text-slate-500/);
 });
 
@@ -155,27 +230,60 @@ test("root layout declares the configured smooth scroll behavior", () => {
 });
 
 test("mobile navigation scrolls within the viewport above isolated Leaflet panes", () => {
-  assert.match(mobileNavigation, /max-h-\[calc\(100dvh-100%\)\]/);
+  assert.match(mobileNavigation, /max-h-dvh/);
   assert.match(mobileNavigation, /overflow-y-auto/);
-  assert.match(mobileNavigation, /scroll-py-2/);
+  assert.match(mobileNavigation, /scroll-py-3/);
   assert.match(
     read("features/public-map/public-map-leaflet.tsx"),
     /className="relative isolate overflow-hidden/,
   );
 });
 
-test("homepage filters shared navigation against rendered collections in each locale", () => {
+test("homepage filters footer navigation against rendered collections in each locale", () => {
   const css = read("components/public/guide.module.css");
-  for (const component of [
-    mobileNavigation,
-    read("components/public/public-navigation-links.tsx"),
-    footer,
-  ]) {
-    assert.match(component, /data-route=\{item.key\}/);
-  }
+  assert.match(footer, /data-route=\{item.key\}/);
   for (const { key } of PUBLIC_NAVIGATION) {
     if (key !== "contact" && key !== "home")
       assert.ok(css.includes(`[data-route="${key}"]`));
   }
   assert.match(css, /:has\(> main \.hero\)/);
+});
+
+test("only the matching navigation item is active on nested English routes", () => {
+  const { home, priority, groups } = getGuideNavigation(
+    "en",
+    PUBLIC_DICTIONARIES.en,
+  );
+  const nav = [...home, ...priority, ...groups.flatMap((group) => group.items)];
+  for (const [path, key] of [
+    ["/en", "home"],
+    ["/en/tourism-map", "tourismMap"],
+    ["/en/destinations/kampung-adat-karang-bajo", "destinations"],
+  ]) {
+    assert.deepEqual(
+      nav
+        .filter((item) => isPublicNavigationItemActive(path, item.href))
+        .map((item) => item.key),
+      [key],
+    );
+  }
+});
+
+test("public calls to action use words, not decorative arrows", () => {
+  const arrows = /[↗→]|&rarr;|ArrowUpRight|ArrowRight/;
+  for (const folder of ["app", "components/public", "features/public-map"]) {
+    for (const file of readdirSync(folder, { recursive: true })) {
+      if (!String(file).endsWith(".tsx")) continue;
+      assert.doesNotMatch(read(`${folder}/${file}`), arrows, String(file));
+    }
+  }
+});
+
+test("WhatsApp shortcut respects the safe area on 404 pages too", () => {
+  assert.match(
+    read("features/official-contact/official-whatsapp-floating.tsx"),
+    /safe-area-inset-right[\s\S]*safe-area-inset-bottom/,
+  );
+  for (const page of ["app/not-found.tsx", "app/en/not-found.tsx"])
+    assert.match(read(page), /<OfficialWhatsappFloating/);
 });

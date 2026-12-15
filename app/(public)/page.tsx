@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DestinationPlaces } from "@/components/public/destination-places";
 import { GuideLinks } from "@/components/public/guide-links";
 import styles from "@/components/public/guide.module.css";
 import { PublicHero } from "@/components/public/public-hero";
@@ -79,38 +80,37 @@ export default async function HomePage() {
 
   return (
     <div className={styles.guide}>
-      <div className={styles.wrap}>
-        <PublicHero
-          hasMap={tourismMap.markers.length > 0}
-          locale="id"
-          dictionary={dictionary}
-          destinations={destinations.destinations}
-        />
-        {profile.kind === "ready" && (
-          <section className={styles.profile} id="profil-desa">
-            <h2>{profile.profile.name}</h2>
-            <p>{getPublicVillageProfileExcerpt(profile.profile)}</p>
-            <Link href="/profil-desa">{dictionary.navigation.profile} →</Link>
-          </section>
-        )}
-        {tourismMap.markers.length > 0 && (
-          <section id="peta-wisata" className={styles.plan}>
-            <div>
-              <h2>Sebelum berkunjung</h2>
-              <p>Pilih titik di peta untuk melihat lokasi dan petunjuk arah.</p>
-            </div>
-            <PublicMapEmbed markers={tourismMap.markers} locale="id" />
-          </section>
-        )}
-        <GuideLinks
-          id="destinasi"
-          title={dictionary.navigation.destinations}
-          href="/destinasi"
-          items={destinations.destinations.map((item) => ({
-            slug: item.slug,
-            title: item.name,
-          }))}
-        />
+      <PublicHero
+        locale="id"
+        dictionary={dictionary}
+        destinations={destinations.destinations}
+      />
+      {profile.kind === "ready" && (
+        <section
+          className={`${styles.wrap} ${styles.profile}`}
+          id="profil-desa"
+        >
+          <h2>{profile.profile.name}</h2>
+          <p>{getPublicVillageProfileExcerpt(profile.profile)}</p>
+          <Link href="/profil-desa">{dictionary.navigation.profile}</Link>
+        </section>
+      )}
+      <DestinationPlaces
+        id="destinasi"
+        href="/destinasi"
+        copy={dictionary.home.places}
+        destinations={destinations.destinations}
+      />
+      {tourismMap.markers.length > 0 && (
+        <section id="peta-wisata" className={styles.map}>
+          <div className={styles.mapText}>
+            <h2>{dictionary.home.map.title}</h2>
+            <p>{dictionary.home.map.description}</p>
+          </div>
+          <PublicMapEmbed markers={tourismMap.markers} locale="id" />
+        </section>
+      )}
+      <div className={`${styles.wrap} ${styles.index}`}>
         <div id="budaya">
           <GuideLinks
             id="rumah-adat"
@@ -146,8 +146,10 @@ export default async function HomePage() {
       </div>
       <ExternalTourismLinks />
       <section id="contact" className={styles.questions}>
-        <h2>Ada pertanyaan tentang kunjungan?</h2>
-        <OfficialContactCta fallbackOnError />
+        <div className={styles.wrap}>
+          <h2>Ada pertanyaan tentang kunjungan?</h2>
+          <OfficialContactCta guide fallbackOnError />
+        </div>
       </section>
     </div>
   );

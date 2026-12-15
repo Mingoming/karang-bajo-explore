@@ -13,6 +13,7 @@ export type PublicMapCopy = Readonly<{
   noListItems: string;
   detailsAction: string;
   mapsAction: string;
+  newTab: string;
   mapAriaLabel: string;
   multipleLocationsLabel: (count: number) => string;
   baseMapFailure: string;
@@ -31,7 +32,7 @@ export const PUBLIC_MAP_COPY_ID: PublicMapCopy = {
   filterEyebrow: "Filter lokasi",
   title: "Peta wisata Karang Bajo",
   description:
-    "Pilih kategori untuk menampilkan destinasi Alam, Budaya, atau Religi. Pilih Semua untuk melihat seluruh jenis lokasi.",
+    "Titik tempat di Karang Bajo. Semua lokasinya juga tercantum di bawah peta.",
   categoryFilterLabel: "Filter kategori pada peta wisata",
   allCategories: "Semua",
   emptyTitle: "Tidak ada lokasi pada kategori ini",
@@ -42,6 +43,7 @@ export const PUBLIC_MAP_COPY_ID: PublicMapCopy = {
   noListItems: "Belum ada lokasi untuk ditampilkan pada daftar ini.",
   detailsAction: "Lihat detail",
   mapsAction: "Buka Google Maps",
+  newTab: "petunjuk arah di tab baru",
   mapAriaLabel: "Peta wisata interaktif Desa Karang Bajo",
   multipleLocationsLabel: (count) => `${count} lokasi pada titik ini`,
   baseMapFailure: "Peta dasar tidak dapat dimuat.",
@@ -61,12 +63,11 @@ export const ENGLISH_PUBLIC_MAP_COPY: PublicMapCopy = {
   filterEyebrow: "Explore locations",
   title: "Karang Bajo tourism map",
   description:
-    "Explore approved English locations for destinations, traditional houses, cultural events, and homestays.",
+    "Places in Karang Bajo. Every location is also listed below the map.",
   categoryFilterLabel: "Filter locations on the tourism map",
   allCategories: "All locations",
   emptyTitle: "No locations are available",
-  emptyDescription:
-    "Approved English location information will appear here when it is published.",
+  emptyDescription: "Choose another category or show all locations.",
   listEyebrow: "Map alternative",
   listTitle: "Location list",
   countLabel: (count) =>
@@ -74,6 +75,7 @@ export const ENGLISH_PUBLIC_MAP_COPY: PublicMapCopy = {
   noListItems: "There are no locations to show in this list.",
   detailsAction: "View details",
   mapsAction: "Open Google Maps",
+  newTab: "directions in a new tab",
   mapAriaLabel: "Interactive tourism map of Karang Bajo Village",
   multipleLocationsLabel: (count) =>
     `${count} ${count === 1 ? "location" : "locations"} at this point`,
@@ -91,12 +93,10 @@ export const ENGLISH_PUBLIC_MAP_COPY: PublicMapCopy = {
 export const ENGLISH_TOURISM_MAP_PAGE_COPY = {
   metadataTitle: "Tourism Map",
   metadataDescription:
-    "Explore approved English locations for tourism in Karang Bajo Village.",
-  eyebrow: "Explore Karang Bajo",
+    "Places to visit in Karang Bajo Village, with directions in Google Maps.",
   title: "Tourism map",
   description:
-    "Find approved English locations for destinations, traditional houses, cultural events, and homestays.",
-  emptyTitle: "No English locations are available",
-  emptyDescription:
-    "Approved English location information will appear here when it is published.",
+    "Places in Karang Bajo. Every location is also listed below the map.",
+  emptyTitle: "No locations to show yet",
+  emptyDescription: "Locations will appear here once they are published.",
 } as const;

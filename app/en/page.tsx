@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DestinationPlaces } from "@/components/public/destination-places";
 import { GuideLinks } from "@/components/public/guide-links";
 import styles from "@/components/public/guide.module.css";
 import { PublicHero } from "@/components/public/public-hero";
@@ -104,46 +105,42 @@ export default async function EnglishHomePage() {
   return (
     <PublicShell locale="en" englishContactData={contactResult}>
       <div className={styles.guide}>
-        <div className={styles.wrap}>
-          <PublicHero
-            hasMap={tourismMapResult.markers.length > 0}
-            locale="en"
-            dictionary={dictionary}
-            destinations={destinations}
-          />
-          {profileResult.kind === "ready" && (
-            <section className={styles.profile} id="english-village-profile">
-              <h2>{profileResult.profile.name}</h2>
-              <p>
-                {profileResult.profile.summary ??
-                  profileResult.profile.description}
-              </p>
-              <Link href={PUBLIC_ENGLISH_VILLAGE_PROFILE_PATH}>
-                {dictionary.navigation.profile} →
-              </Link>
-            </section>
-          )}
-          {tourismMapResult.markers.length > 0 && (
-            <section id="english-tourism-map" className={styles.plan}>
-              <div>
-                <h2>Plan your visit</h2>
-                <p>
-                  Check the map and find your way to the places you want to
-                  visit.
-                </p>
-              </div>
-              <PublicMapEmbed markers={tourismMapResult.markers} locale="en" />
-            </section>
-          )}
-          <GuideLinks
-            id="english-destinations"
-            title={dictionary.navigation.destinations}
-            href={PUBLIC_ENGLISH_DESTINATIONS_PATH}
-            items={destinations.map((item) => ({
-              slug: item.slug,
-              title: item.name,
-            }))}
-          />
+        <PublicHero
+          locale="en"
+          dictionary={dictionary}
+          destinations={destinations}
+        />
+        {profileResult.kind === "ready" && (
+          <section
+            className={`${styles.wrap} ${styles.profile}`}
+            id="english-village-profile"
+          >
+            <h2>{profileResult.profile.name}</h2>
+            <p>
+              {profileResult.profile.summary ??
+                profileResult.profile.description}
+            </p>
+            <Link href={PUBLIC_ENGLISH_VILLAGE_PROFILE_PATH}>
+              {dictionary.navigation.profile}
+            </Link>
+          </section>
+        )}
+        <DestinationPlaces
+          id="english-destinations"
+          href={PUBLIC_ENGLISH_DESTINATIONS_PATH}
+          copy={dictionary.home.places}
+          destinations={destinations}
+        />
+        {tourismMapResult.markers.length > 0 && (
+          <section id="english-tourism-map" className={styles.map}>
+            <div className={styles.mapText}>
+              <h2>{dictionary.home.map.title}</h2>
+              <p>{dictionary.home.map.description}</p>
+            </div>
+            <PublicMapEmbed markers={tourismMapResult.markers} locale="en" />
+          </section>
+        )}
+        <div className={`${styles.wrap} ${styles.index}`}>
           <div id="english-culture">
             <GuideLinks
               id="english-traditional-houses"
@@ -201,15 +198,18 @@ export default async function EnglishHomePage() {
           copy={dictionary.home.externalTourism}
         />
         <section id="contact" className={styles.questions}>
-          <h2>{dictionary.home.contact.title}</h2>
-          <EnglishOfficialContactCta
-            whatsappHref={
-              contactResult.kind === "ready"
-                ? contactResult.data.whatsappHref
-                : null
-            }
-            copy={dictionary.home.contact}
-          />
+          <div className={styles.wrap}>
+            <h2>{dictionary.home.contact.title}</h2>
+            <EnglishOfficialContactCta
+              guide
+              whatsappHref={
+                contactResult.kind === "ready"
+                  ? contactResult.data.whatsappHref
+                  : null
+              }
+              copy={dictionary.home.contact}
+            />
+          </div>
         </section>
       </div>
     </PublicShell>

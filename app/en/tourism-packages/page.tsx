@@ -63,8 +63,7 @@ function EnglishTourismPackageCard({
             {formatEnglishTourismPackagePrice(tourismPackage.price)}
           </p>
           <p className="mt-5 text-sm font-bold text-emerald-800 group-hover:text-emerald-950">
-            {ENGLISH_TOURISM_PACKAGE_COPY.list.cardAction}{" "}
-            <span aria-hidden="true">→</span>
+            {ENGLISH_TOURISM_PACKAGE_COPY.list.cardAction}
           </p>
         </div>
       </article>

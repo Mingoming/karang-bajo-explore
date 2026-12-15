@@ -2,7 +2,18 @@
 
 import styles from "./guide.module.css";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogClose,
+} from "@/components/ui/dialog";
+import { useEffect, useState } from "react";
 
 import {
   getEquivalentPublicRoute,
@@ -11,6 +22,8 @@ import {
 } from "@/config/public-routes";
 import type { PublicDictionary } from "@/lib/i18n/dictionaries";
 import type { PublicLocale } from "@/lib/i18n/locale";
+
+import { publicFonts } from "./public-fonts";
 
 type SwitcherProps = Readonly<{
   locale: PublicLocale;
@@ -41,7 +54,13 @@ function SwitcherLinks({
   const targetLabel = dictionary.languageSwitcher[targetLocale];
   return (
     <nav aria-label={dictionary.languageSwitcher.label} className="shrink-0">
-      <ul className={styles.languages}>
+      <ul
+        className={cn(
+          styles.languages,
+          // Keep ID left and EN right on both sites.
+          locale === "en" && "flex-row-reverse",
+        )}
+      >
         <li>
           <span
             aria-current="page"
@@ -53,17 +72,19 @@ function SwitcherLinks({
         </li>
         <li>
           {detail && collection ? (
-            <>
-              <button
-                type="button"
-                aria-label={targetLabel}
-                title={targetLabel}
-                lang="en"
-                aria-haspopup="dialog"
-                onClick={() => setChecking(true)}
-              >
-                {targetLocale.toUpperCase()}
-              </button>
+            <Dialog open={checking} onOpenChange={setChecking}>
+              <DialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={targetLabel}
+                  title={targetLabel}
+                  lang="en"
+                >
+                  {targetLocale.toUpperCase()}
+                </Button>
+              </DialogTrigger>
               {checking && (
                 <EnglishDetailDialog
                   pathname={pathname}
@@ -71,22 +92,23 @@ function SwitcherLinks({
                   collection={collection}
                   label={dictionary.navigation[detail.key]}
                   copy={dictionary.languageSwitcher}
-                  onClose={() => setChecking(false)}
                   onNavigate={onNavigate}
                 />
               )}
-            </>
+            </Dialog>
           ) : (
-            <a
-              href={equivalent}
-              hrefLang={targetLocale}
-              lang={targetLocale}
-              aria-label={targetLabel}
-              title={targetLabel}
-              onClick={onNavigate}
-            >
-              {targetLocale.toUpperCase()}
-            </a>
+            <Button asChild variant="ghost" size="icon">
+              <a
+                href={equivalent}
+                hrefLang={targetLocale}
+                lang={targetLocale}
+                aria-label={targetLabel}
+                title={targetLabel}
+                onClick={onNavigate}
+              >
+                {targetLocale.toUpperCase()}
+              </a>
+            </Button>
           )}
         </li>
       </ul>
@@ -100,7 +122,6 @@ function EnglishDetailDialog({
   collection,
   label,
   copy,
-  onClose,
   onNavigate,
 }: {
   pathname: string;
@@ -108,17 +129,13 @@ function EnglishDetailDialog({
   collection: string;
   label: string;
   copy: PublicDictionary["languageSwitcher"];
-  onClose: () => void;
   onNavigate?: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const [status, setStatus] = useState<"checking" | "missing" | "failed">(
     "checking",
   );
 
   useEffect(() => {
-    const dialog = ref.current!;
-    dialog.showModal();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     let active = true;
@@ -131,16 +148,15 @@ function EnglishDetailDialog({
           },
         );
         const result = response.ok ? await response.json() : null;
-        if (!active || !dialog.open) return;
+        if (!active) return;
         if (result === "ready") {
-          dialog.close();
           onNavigate?.();
           window.location.assign(equivalent);
         } else {
           setStatus(result === "not-found" ? "missing" : "failed");
         }
       } catch {
-        if (active && dialog.open) setStatus("failed");
+        if (active) setStatus("failed");
       } finally {
         clearTimeout(timer);
       }
@@ -154,31 +170,24 @@ function EnglishDetailDialog({
   }, [pathname, equivalent, onNavigate]);
 
   return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      aria-label={copy.en}
-      aria-describedby="english-detail-status"
-      className="m-auto w-[min(24rem,90vw)] rounded-2xl bg-white p-5 text-slate-950 shadow-xl backdrop:bg-black/40"
+    <DialogContent
+      showCloseButton={false}
+      className={cn(publicFonts, "font-guide")}
     >
-      <p id="english-detail-status" role="status">
-        {copy[status]}
-      </p>
-      <form method="dialog" className="mt-4 flex flex-col gap-2">
-        <button className="min-h-11 rounded-lg border border-emerald-900 px-3 text-emerald-950">
-          {copy.stay}
-        </button>
-        {status !== "checking" && (
-          <a
-            href={collection}
-            hrefLang="en"
-            onClick={onNavigate}
-            className="rounded-lg bg-emerald-900 px-3 py-3 text-center text-white"
-          >
+      <DialogHeader>
+        <DialogTitle>{copy.label}</DialogTitle>
+        <DialogDescription role="status">{copy[status]}</DialogDescription>
+      </DialogHeader>
+      <DialogClose asChild>
+        <Button variant="outline">{copy.stay}</Button>
+      </DialogClose>
+      {status !== "checking" && (
+        <Button asChild>
+          <a href={collection} hrefLang="en" onClick={onNavigate}>
             {copy.openList.replace("{category}", label)}
           </a>
-        )}
-      </form>
-    </dialog>
+        </Button>
+      )}
+    </DialogContent>
   );
 }

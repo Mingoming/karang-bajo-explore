@@ -1,5 +1,4 @@
 import Link from "next/link";
-import styles from "./guide.module.css";
 
 export function GuideLinks({
   id,
@@ -14,11 +13,9 @@ export function GuideLinks({
 }) {
   if (!items.length) return null;
   return (
-    <section className={styles.row} id={id}>
+    <section id={id}>
       <h2>
-        <Link href={href}>
-          {title} <span aria-hidden="true">→</span>
-        </Link>
+        <Link href={href}>{title}</Link>
       </h2>
       <ul>
         {items.slice(0, 3).map((item) => (

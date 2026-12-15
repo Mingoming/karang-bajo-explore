@@ -148,7 +148,7 @@ test("destination location summary links to the implemented tourism map", () => 
     destinationLocationSummary,
     /copy\?\.mapHref \?\? "\/peta-wisata"/,
   );
-  assert.match(destinationLocationSummary, /Lihat peta wisata/);
+  assert.match(destinationLocationSummary, /"Lihat peta"/);
   assert.match(destinationLocationSummary, /isValidPublicMapCoordinate/);
   assert.match(
     destinationLocationSummary,
@@ -196,12 +196,16 @@ test("above-the-fold destination images receive explicit browser priority", () =
     /fetchPriority=\{highPriority \? "high" : "auto"\}/,
   );
 
-  assert.match(destinationCard, /highPriority=\{highPriority\}/);
+  assert.match(destinationCard, /priority=\{highPriority\}/);
 
   assert.match(listPage, /destinations\.map\(\(destination, index\) =>/);
   assert.match(listPage, /highPriority=\{index === 0\}/);
 
-  assert.match(detailPage, /<DestinationImage[\s\S]*?highPriority/);
+  assert.match(detailPage, /<DestinationPhoto/);
+  assert.match(
+    read("components/public/destination-photo.tsx"),
+    /<DestinationImage[\s\S]*?highPriority/,
+  );
 });
 
 test("destination detail does not repeat its primary image in the gallery", () => {

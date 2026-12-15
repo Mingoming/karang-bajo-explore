@@ -70,14 +70,14 @@ test("English homepage uses approved English loaders and fail-closed list result
   );
 });
 
-test("English homepage embeds the map directly after the profile without full map UI", () => {
+test("English homepage leads to destinations before the map without full map UI", () => {
   const profilePosition = page.indexOf('id="english-village-profile"');
   const mapPosition = page.indexOf('id="english-tourism-map"');
   const destinationsPosition = page.indexOf('id="english-destinations"');
 
   assert.ok(profilePosition >= 0);
-  assert.ok(mapPosition > profilePosition);
-  assert.ok(destinationsPosition > mapPosition);
+  assert.ok(destinationsPosition > profilePosition);
+  assert.ok(mapPosition > destinationsPosition);
   assert.match(
     page,
     /<PublicMapEmbed[\s\S]*markers=\{tourismMapResult\.markers\}[\s\S]*locale="en"/,
@@ -155,5 +155,5 @@ test("English links use the dictionary while Indonesian card defaults remain ava
   assert.match(card, /const INDONESIAN_COPY/);
   assert.match(card, /detailAction: "Lihat detail"/);
   assert.match(card, /copy = INDONESIAN_COPY/);
-  assert.match(page, /dictionary\.navigation\.destinations/);
+  assert.match(page, /dictionary\.home\.places/);
 });

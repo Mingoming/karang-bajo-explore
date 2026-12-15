@@ -10,6 +10,8 @@ const idDictionary = {
     label: "Navigasi publik utama",
     mobileLabel: "Navigasi publik mobile",
     mobileTitle: "Menu jelajah",
+    cultureGroup: "Desa & Budaya",
+    visitGroup: "Rencana Kunjungan",
     open: "Buka navigasi",
     close: "Tutup navigasi",
     closeButton: "Tutup",
@@ -37,7 +39,7 @@ const idDictionary = {
   },
   footer: {
     description:
-      "Fondasi informasi pariwisata Desa Karang Bajo dalam bahasa Indonesia.",
+      "Panduan berkunjung ke Desa Karang Bajo di Bayan, Lombok Utara.",
     navigationHeading: "Jelajahi",
     informationHeading: "Informasi resmi",
     whatsapp: "WhatsApp Desa",
@@ -50,11 +52,23 @@ const idDictionary = {
     metadataDescription:
       "Jelajahi destinasi, budaya, homestay, UMKM, paket wisata, dan acara di Desa Karang Bajo.",
     hero: {
-      eyebrow: "Bayan · Lombok Utara",
-      title: "Jelajah Karang Bajo",
+      title: "Karang Bajo",
       description:
-        "Di antara bale dan berugak Kampu Karang Bajo, kenali cara masyarakat Adat Bayan bermusyawarah dan merayakan Maulid Adat.",
-      primaryAction: "Jelajahi Destinasi",
+        "Kampung adat beratap alang-alang di Bayan, Lombok Utara. Di sini warga bermusyawarah dan menjalankan rangkaian Maulid Adat.",
+      directionsAction: "Buka Google Maps",
+      newTab: "di tab baru",
+      primaryAction: "Jelajahi Karang Bajo",
+      mapAction: "Lihat peta",
+    },
+    places: {
+      title: "Tempat yang bisa dikunjungi",
+      action: "Baca tentang tempat ini",
+      all: "Semua destinasi",
+    },
+    map: {
+      title: "Di Bayan, Lombok Utara",
+      description:
+        "Pilih titik di peta untuk melihat lokasi dan petunjuk arah.",
     },
     availability: {
       eyebrow: "Informasi terverifikasi",
@@ -124,6 +138,8 @@ const enDictionary = {
     label: "Main public navigation",
     mobileLabel: "Mobile public navigation",
     mobileTitle: "Explore menu",
+    cultureGroup: "Village & Culture",
+    visitGroup: "Plan Your Visit",
     open: "Open navigation",
     close: "Close navigation",
     closeButton: "Close",
@@ -151,7 +167,7 @@ const enDictionary = {
   },
   footer: {
     description:
-      "The English public-information foundation for Karang Bajo Village.",
+      "A visitor guide to Karang Bajo Village in Bayan, North Lombok.",
     navigationHeading: "Explore",
     informationHeading: "Official information",
     whatsapp: "Village WhatsApp",
@@ -164,11 +180,23 @@ const enDictionary = {
     metadataDescription:
       "Explore Karang Bajo Village, its destinations, cultural places, stays, local businesses, and tourism map.",
     hero: {
-      eyebrow: "Bayan · North Lombok",
-      title: "Explore Karang Bajo",
+      title: "Karang Bajo",
       description:
-        "Discover the bale and berugak of Kampu Karang Bajo, where the Bayan community gathers for customary meetings and Maulid celebrations.",
-      primaryAction: "Explore Destinations",
+        "A thatched traditional village in Bayan, North Lombok, where the community meets and carries out the Maulid Adat rituals.",
+      directionsAction: "Open Google Maps",
+      newTab: "in a new tab",
+      primaryAction: "Explore Karang Bajo",
+      mapAction: "View map",
+    },
+    places: {
+      title: "Places to visit",
+      action: "Read about this place",
+      all: "All destinations",
+    },
+    map: {
+      title: "In Bayan, North Lombok",
+      description:
+        "Select a point on the map to see the place and get directions.",
     },
     availability: {
       eyebrow: "Published English information",

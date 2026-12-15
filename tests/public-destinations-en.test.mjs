@@ -388,7 +388,11 @@ test("English detail requires an eligible translated primary image", () => {
   );
   assert.match(
     detailPage,
-    /image\.altText\.trim\(\)\.length > 1\s+\? image\.altText\s+: destination\.name/,
+    /<DestinationPhoto\s+photo=\{image\}\s+name=\{destination\.name\}/,
+  );
+  assert.match(
+    read("components/public/destination-photo.tsx"),
+    /photo\.altText\.trim\(\)\.length > 1 \? photo\.altText : name/,
   );
   assert.match(detailPage, /mapHref: PUBLIC_ENGLISH_TOURISM_MAP_PATH/);
   assert.doesNotMatch(detailPage, /thumbnail_path|thumbnail_bucket/);

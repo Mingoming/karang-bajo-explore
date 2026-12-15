@@ -1,3 +1,10 @@
+import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from "@/components/ui/collapsible";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { PublicDestination } from "@/features/public-destinations/model";
@@ -37,32 +44,41 @@ export function DestinationLocationSummary({
       id={copy?.sectionId ?? "lokasi-destinasi"}
       aria-label={copy?.eyebrow ?? "Lokasi"}
     >
-      <div className={styles.directions}>
+      <div className={styles.actions}>
         {directions && (
-          <a
-            href={directions}
-            className={styles.action}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {copy?.googleMapsLabel ?? "Buka Google Maps"}{" "}
-            <span aria-hidden="true">↗</span>
-            <span className="sr-only">
-              {copy?.googleMapsAccessibleLabel ?? "di tab baru"}
-            </span>
-          </a>
+          <Button asChild size="lg">
+            <a href={directions} target="_blank" rel="noopener noreferrer">
+              {copy?.googleMapsLabel ?? "Buka Google Maps"}{" "}
+              <span className="sr-only">
+                {copy?.googleMapsAccessibleLabel ?? "di tab baru"}
+              </span>
+            </a>
+          </Button>
         )}
-        <Link href={copy?.mapHref ?? "/peta-wisata"}>
-          {copy?.mapLabel ?? "Lihat peta wisata"}
-        </Link>
+        <Button asChild variant="link" className="px-0 font-bold">
+          <Link href={copy?.mapHref ?? "/peta-wisata"}>
+            {copy?.mapLabel ?? "Lihat peta"}
+          </Link>
+        </Button>
       </div>
       {valid && (
-        <details className={styles.coordinates}>
-          <summary>{copy?.heading ?? "Koordinat"}</summary>
-          {copy
-            ? copy.description(destination)
-            : `${destination.latitude}, ${destination.longitude}`}
-        </details>
+        <Collapsible className={styles.coordinates}>
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" className="group px-0">
+              <ChevronDown
+                data-icon="inline-start"
+                aria-hidden="true"
+                className="group-aria-expanded:rotate-180"
+              />
+              {copy?.heading ?? "Koordinat"}
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            {copy
+              ? copy.description(destination)
+              : `${destination.latitude}, ${destination.longitude}`}
+          </CollapsibleContent>
+        </Collapsible>
       )}
     </section>
   );

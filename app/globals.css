@@ -1,13 +1,55 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* The site is light only; without this, dark: follows the visitor's OS. */
+@custom-variant dark (&:is(.dark *));
 
 :root {
   --background: #f8faf9;
   --foreground: #0f172a;
+  /* Cream paper, leaf-shade green and dry thatch, taken from the Kampu. */
+  --card: #f6eedb;
+  --card-foreground: #17291b;
+  --popover: #f6eedb;
+  --popover-foreground: #17291b;
+  --primary: #17291b;
+  --primary-foreground: #f6eedb;
+  --secondary: #e9dfc3;
+  --secondary-foreground: #17291b;
+  --muted: #e9dfc3;
+  --muted-foreground: #4b5842;
+  --accent: #e9dfc3;
+  --accent-foreground: #17291b;
+  --destructive: #992e22;
+  --border: #a9a78d;
+  --input: #a9a78d;
+  --ring: #17291b;
+  --straw: #d6bf8a;
 }
 
 @theme inline {
+  --font-heading: var(--font-alegreya-sans), "Trebuchet MS", sans-serif;
+  --font-guide: var(--font-source-sans), system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-straw: var(--straw);
 }
 
 * {
@@ -36,8 +78,8 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-button,
-a {
+button:not(:where([data-slot])),
+a:not(:where([data-slot])) {
   font: inherit;
 }
 

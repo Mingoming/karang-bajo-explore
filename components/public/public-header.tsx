@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { getPublicRoute } from "@/config/public-routes";
 import type { PublicDictionary } from "@/lib/i18n/dictionaries";
@@ -15,25 +14,19 @@ export function PublicHeader({
 }: Readonly<{ locale: PublicLocale; dictionary: PublicDictionary }>) {
   return (
     <header className={styles.masthead}>
-      <div className={styles.bar}>
+      <div>
+        <PublicMobileNavigation locale={locale} dictionary={dictionary} />
         <Link
           href={getPublicRoute("home", locale) ?? "/"}
           aria-label={dictionary.shell.homeAriaLabel}
           className={styles.brand}
         >
-          <Image
-            src="/guide/wordmark-terang.svg"
-            alt="Karang Bajo Explore"
-            width={160}
-            height={48}
-            priority
-          />
+          Karang Bajo Explore
         </Link>
         <div className="hidden lg:block">
           <PublicNavigationLinks locale={locale} dictionary={dictionary} />
         </div>
         <LanguageSwitcher locale={locale} dictionary={dictionary} />
-        <PublicMobileNavigation locale={locale} dictionary={dictionary} />
       </div>
     </header>
   );

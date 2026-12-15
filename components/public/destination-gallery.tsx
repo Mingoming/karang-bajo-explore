@@ -31,26 +31,21 @@ export function DestinationGallery({
 
   return (
     <section aria-labelledby={copy.sectionId}>
-      <h2
-        id={copy.sectionId}
-        className="font-serif text-3xl font-bold text-slate-950"
-      >
-        {copy.heading}
-      </h2>
-      <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <h2 id={copy.sectionId}>{copy.heading}</h2>
+      <div className="grid gap-5 sm:grid-cols-2">
         {visibleImages.map((image) => (
           <figure key={image.id} className="min-w-0">
             <DestinationImage
               src={image.signedUrl}
               alt={image.altText}
               sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
-              className="aspect-[4/3] rounded-2xl"
+              className="aspect-[4/3]"
             />
             {image.caption || image.isPrimary ? (
-              <figcaption className="mt-2 text-sm leading-6 text-slate-600">
+              <figcaption className="mt-2 text-sm leading-6 text-muted-foreground">
                 {image.caption}
                 {image.isPrimary ? (
-                  <span className="ml-2 font-bold text-emerald-800">
+                  <span className="ml-2 font-bold text-foreground">
                     {copy.primaryImageLabel}
                   </span>
                 ) : null}
