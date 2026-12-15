@@ -49,8 +49,8 @@ test("homepage advertises the implemented tourism map", () => {
   const destinationsPosition = homepage.indexOf('id="destinasi"');
 
   assert.ok(profilePosition >= 0);
-  assert.ok(mapPosition > profilePosition);
-  assert.ok(destinationsPosition > mapPosition);
+  assert.ok(destinationsPosition > profilePosition);
+  assert.ok(mapPosition > destinationsPosition);
   assert.match(homepage, /getPublishedPublicMapData\(\)/);
   assert.match(
     homepage,

@@ -61,7 +61,7 @@ export function PublicContentCard({
             </p>
           ) : null}
           <p className="mt-5 text-sm font-bold text-emerald-800 group-hover:text-emerald-950">
-            {copy.detailAction} <span aria-hidden="true">→</span>
+            {copy.detailAction}
           </p>
         </div>
       </article>

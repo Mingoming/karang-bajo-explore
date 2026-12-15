@@ -115,7 +115,8 @@ test("homepage integrates all six published collections", () => {
     assert.match(homepage, new RegExp(functionName));
   }
   assert.match(homepage, /Promise\.all/);
-  assert.equal((homepage.match(/getPublished\w+\(3\)/g) ?? []).length, 6);
+  assert.equal((homepage.match(/getPublished\w+\(3\)/g) ?? []).length, 5);
+  assert.match(homepage, /getPublishedDestinations\(\)/);
   assert.match(data, /ordered = ordered\.limit\(limit\)/);
 });
 

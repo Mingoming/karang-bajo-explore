@@ -1,14 +1,25 @@
+import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+} from "@/components/ui/collapsible";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-
 import type { PublicDestination } from "@/features/public-destinations/model";
+import {
+  getPublicMapNavigationUrl,
+  isValidPublicMapCoordinate,
+} from "@/features/public-map/model";
+import styles from "./guide.module.css";
 
 export type DestinationLocationSummaryCopy = Readonly<{
   sectionId: string;
   eyebrow: string;
   heading: string;
   description: (destination: PublicDestination) => ReactNode;
-  mapHref: string | null;
+  mapHref: string;
   mapLabel: string;
   googleMapsLabel: string;
   googleMapsAccessibleLabel: string;
@@ -21,80 +32,53 @@ export function DestinationLocationSummary({
   destination: PublicDestination;
   copy?: DestinationLocationSummaryCopy;
 }>) {
-  const sectionId = copy?.sectionId ?? "lokasi-destinasi";
-
+  const valid = isValidPublicMapCoordinate(
+    destination.latitude,
+    destination.longitude,
+  );
+  const directions = valid
+    ? getPublicMapNavigationUrl(destination)
+    : destination.googleMapsUrl;
   return (
     <section
-      aria-labelledby={sectionId}
-      className="rounded-2xl bg-amber-50 p-6 sm:p-8"
+      id={copy?.sectionId ?? "lokasi-destinasi"}
+      aria-label={copy?.eyebrow ?? "Lokasi"}
     >
-      <p className="text-sm font-bold tracking-[0.16em] text-amber-900 uppercase">
-        {copy?.eyebrow ?? "Lokasi"}
-      </p>
-
-      <h2
-        id={sectionId}
-        className="mt-2 font-serif text-2xl font-bold text-slate-950"
-      >
-        {copy?.heading ?? "Informasi koordinat"}
-      </h2>
-
-      {copy ? (
-        <p className="mt-3 leading-7 text-slate-700">
-          {copy.description(destination)}
-        </p>
-      ) : (
-        <p className="mt-3 leading-7 text-slate-700">
-          Latitude {destination.latitude}, longitude {destination.longitude}.
-          Lihat persebaran lokasi melalui peta wisata atau buka petunjuk arah
-          yang tersimpan.
-        </p>
-      )}
-
-      {copy ? (
-        <div className="mt-5 flex flex-wrap gap-3">
-          {copy.mapHref ? (
-            <Link
-              href={copy.mapHref}
-              className="inline-flex min-h-11 items-center rounded-full bg-emerald-900 px-5 py-2.5 font-bold text-white hover:bg-emerald-800 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-emerald-700"
-            >
-              {copy.mapLabel}
-            </Link>
-          ) : null}
-
-          {destination.googleMapsUrl ? (
-            <a
-              href={destination.googleMapsUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center rounded-full bg-amber-300 px-5 py-2.5 font-bold text-amber-950 hover:bg-amber-200 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-amber-700"
-            >
-              {copy.googleMapsLabel}
-              <span className="sr-only"> {copy.googleMapsAccessibleLabel}</span>
+      <div className={styles.actions}>
+        {directions && (
+          <Button asChild size="lg">
+            <a href={directions} target="_blank" rel="noopener noreferrer">
+              {copy?.googleMapsLabel ?? "Buka Google Maps"}{" "}
+              <span className="sr-only">
+                {copy?.googleMapsAccessibleLabel ?? "di tab baru"}
+              </span>
             </a>
-          ) : null}
-        </div>
-      ) : (
-        <div className="mt-5 flex flex-wrap gap-3">
-          <Link
-            href="/peta-wisata"
-            className="inline-flex min-h-11 items-center rounded-full bg-emerald-900 px-5 py-2.5 font-bold text-white hover:bg-emerald-800 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-emerald-700"
-          >
-            Lihat peta wisata
+          </Button>
+        )}
+        <Button asChild variant="link" className="px-0 font-bold">
+          <Link href={copy?.mapHref ?? "/peta-wisata"}>
+            {copy?.mapLabel ?? "Lihat peta"}
           </Link>
-
-          {destination.googleMapsUrl ? (
-            <a
-              href={destination.googleMapsUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-11 items-center rounded-full bg-amber-300 px-5 py-2.5 font-bold text-amber-950 hover:bg-amber-200 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-amber-700"
-            >
-              Buka Google Maps
-              <span className="sr-only"> di tab baru</span>
-            </a>
-          ) : null}
-        </div>
+        </Button>
+      </div>
+      {valid && (
+        <Collapsible className={styles.coordinates}>
+          <CollapsibleTrigger asChild>
+            <Button variant="ghost" className="group px-0">
+              <ChevronDown
+                data-icon="inline-start"
+                aria-hidden="true"
+                className="group-aria-expanded:rotate-180"
+              />
+              {copy?.heading ?? "Koordinat"}
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            {copy
+              ? copy.description(destination)
+              : `${destination.latitude}, ${destination.longitude}`}
+          </CollapsibleContent>
+        </Collapsible>
       )}
     </section>
   );

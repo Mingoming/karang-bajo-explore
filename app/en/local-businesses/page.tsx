@@ -47,8 +47,7 @@ function UmkmCard({
             {umkm.description}
           </p>
           <p className="mt-5 text-sm font-bold text-emerald-800 group-hover:text-emerald-950">
-            {ENGLISH_UMKM_COPY.list.cardAction}{" "}
-            <span aria-hidden="true">→</span>
+            {ENGLISH_UMKM_COPY.list.cardAction}
           </p>
         </div>
       </article>

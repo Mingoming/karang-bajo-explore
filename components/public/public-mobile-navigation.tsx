@@ -2,95 +2,105 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-
+import { Menu, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
-  getPublicNavigation,
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import {
+  getGuideNavigation,
   isPublicNavigationItemActive,
+  type PublicNavigationItem,
 } from "@/config/public-navigation";
 import type { PublicDictionary } from "@/lib/i18n/dictionaries";
 import type { PublicLocale } from "@/lib/i18n/locale";
+
+import { publicFonts } from "./public-fonts";
 
 export function PublicMobileNavigation({
   locale,
   dictionary,
 }: Readonly<{ locale: PublicLocale; dictionary: PublicDictionary }>) {
-  const [isOpen, setIsOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
-  const navigation = getPublicNavigation(locale, dictionary);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [isOpen]);
-
+  const { home, priority, groups } = getGuideNavigation(locale, dictionary);
+  const labels = dictionary.navigation;
+  function links(items: PublicNavigationItem[], main = false) {
+    return (
+      <ul>
+        {items.map((item) => (
+          <li key={item.key}>
+            <SheetClose asChild>
+              <Link
+                href={item.href}
+                aria-current={
+                  isPublicNavigationItemActive(pathname, item.href)
+                    ? "page"
+                    : undefined
+                }
+                className={cn(
+                  "flex min-h-11 items-center px-2 font-medium hover:bg-muted focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring aria-[current=page]:bg-straw",
+                  main && "min-h-12 font-heading text-2xl font-extrabold",
+                )}
+              >
+                {item.label}
+              </Link>
+            </SheetClose>
+          </li>
+        ))}
+      </ul>
+    );
+  }
   return (
-    <div className="shrink-0 min-[1600px]:hidden">
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-label={
-          isOpen ? dictionary.navigation.close : dictionary.navigation.open
-        }
-        aria-expanded={isOpen}
-        aria-controls="navigasi-publik-mobile"
-        onClick={() => setIsOpen((current) => !current)}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-emerald-950/15 text-emerald-950 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-      >
-        <span aria-hidden="true" className="text-xl leading-none">
-          {isOpen ? "×" : "☰"}
-        </span>
-      </button>
-      {isOpen ? (
-        <div
-          id="navigasi-publik-mobile"
-          className="absolute top-full right-0 left-0 border-t border-emerald-950/10 bg-stone-50 px-5 py-5 shadow-xl"
+    <Sheet>
+      <SheetTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="lg:hidden"
+          aria-label={labels.open}
         >
-          <div className="mb-3 flex items-center justify-between">
-            <p className="font-serif text-lg font-bold">
-              {dictionary.navigation.mobileTitle}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setIsOpen(false);
-                triggerRef.current?.focus();
-              }}
-              className="min-h-11 rounded-full px-4 text-sm font-bold text-emerald-900 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          <Menu aria-hidden="true" className="size-6" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent
+        side="left"
+        showCloseButton={false}
+        aria-describedby={undefined}
+        className={cn(publicFonts, "max-h-dvh gap-0 font-guide text-base")}
+      >
+        <SheetHeader className="flex-row items-center justify-between border-b border-border px-5 py-3">
+          <SheetTitle>{labels.mobileTitle}</SheetTitle>
+          <SheetClose asChild>
+            <Button variant="ghost" size="icon" aria-label={labels.closeButton}>
+              <X aria-hidden="true" />
+            </Button>
+          </SheetClose>
+        </SheetHeader>
+        <nav
+          aria-label={labels.mobileLabel}
+          className="min-h-0 flex-1 scroll-py-3 overflow-y-auto overscroll-contain px-4 py-3"
+        >
+          {links([...home, ...priority], true)}
+          {groups.map((group) => (
+            <section
+              key={group.label}
+              className="mt-3 border-t border-border pt-4"
             >
-              {dictionary.navigation.closeButton}
-            </button>
-          </div>
-          <nav aria-label={dictionary.navigation.mobileLabel}>
-            <ul className="grid gap-1">
-              {navigation.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    aria-current={
-                      isPublicNavigationItemActive(pathname, item.href)
-                        ? "page"
-                        : undefined
-                    }
-                    onClick={() => setIsOpen(false)}
-                    className="flex min-h-12 items-center rounded-lg px-3 py-2 font-semibold text-slate-800 hover:bg-emerald-100 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
-      ) : null}
-    </div>
+              <h3 className="px-2 pb-2 text-sm font-semibold text-muted-foreground">
+                {group.label}
+              </h3>
+              {links(group.items)}
+            </section>
+          ))}
+        </nav>
+      </SheetContent>
+    </Sheet>
   );
 }

@@ -32,6 +32,30 @@ export const PUBLIC_NAVIGATION = getPublicNavigation(
 
 export function isPublicNavigationItemActive(pathname: string, href: string) {
   const route = href.split("#", 1)[0];
-  if (route === "/") return pathname === "/" && href === "/";
+  if (route === "/" || route === PUBLIC_ROUTE_MANIFEST.home.en)
+    return pathname === href;
   return pathname === route || pathname.startsWith(`${route}/`);
+}
+
+export function getGuideNavigation(
+  locale: PublicLocale,
+  dictionary: PublicDictionary,
+) {
+  const nav = getPublicNavigation(locale, dictionary);
+  const select = (...keys: PublicRouteKey[]) =>
+    nav.filter((item) => keys.includes(item.key));
+  return {
+    home: select("home"),
+    priority: select("destinations", "tourismMap", "contact"),
+    groups: [
+      {
+        label: dictionary.navigation.cultureGroup,
+        items: select("profile", "traditionalHouses", "culturalEvents"),
+      },
+      {
+        label: dictionary.navigation.visitGroup,
+        items: select("tourismPackages", "homestays", "umkm"),
+      },
+    ],
+  };
 }

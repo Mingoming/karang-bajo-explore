@@ -81,14 +81,13 @@ export const ENGLISH_DESTINATION_COPY = {
     metadataDescription:
       "Explore approved English information about nature, culture, and religious destinations in Karang Bajo Village.",
     eyebrow: "Explore Karang Bajo",
-    title: "Tourist destinations",
-    description:
-      "Discover destination information that has been reviewed and published in English.",
+    title: "Destinations",
+    description: "Places to visit in Karang Bajo Village, Bayan.",
     sectionEyebrow: "Published destinations",
     sectionTitle: "Destinations",
-    emptyTitle: "No English destinations are available",
+    emptyTitle: "No destinations to show yet",
     emptyDescription:
-      "Approved English destination information will appear here when it is published.",
+      "The tourism map and village contact are still available.",
     cardAction: "View destination details",
   },
   detail: {
@@ -105,7 +104,8 @@ export const ENGLISH_DESTINATION_COPY = {
     locationLongitudeLabel: "longitude",
     locationDescription:
       "Use Google Maps for the saved directions when available.",
-    mapLabel: "Open tourism map",
+    mapLabel: "View map",
+    mapDescription: "The point on the map shows this place.",
     googleMapsLabel: "Open Google Maps",
     googleMapsAccessibleLabel: "in a new tab",
     galleryHeading: "Gallery",
@@ -113,6 +113,8 @@ export const ENGLISH_DESTINATION_COPY = {
     visitHeading: "Visitor information",
     hoursLabel: "Visiting hours",
     entranceFeeLabel: "Entrance fee",
+    entranceFeeUnavailable: "Fee information is not available yet.",
+    address: "Karang Bajo Village, Bayan, North Lombok",
     contactLabel: "Published contact",
     questionsHeading: "Questions about visiting",
     questionsDescription:

@@ -1,5 +1,9 @@
+import Link from "next/link";
+
 import { EmptyContentState } from "@/components/public/empty-content-state";
-import { PublicContainer } from "@/components/public/public-container";
+import styles from "@/components/public/guide.module.css";
+import { Button } from "@/components/ui/button";
+import { PUBLIC_ENGLISH_DESTINATIONS_PATH } from "@/config/public-routes";
 import { PublicShell } from "@/components/public/public-shell";
 import { ExternalTourismLinksSection } from "@/features/official-contact/external-tourism-links";
 import { EnglishOfficialContactCta } from "@/features/official-contact/official-contact-cta";
@@ -12,14 +16,12 @@ const copy = {
   metadataTitle: "Contact",
   metadataDescription:
     "Use Karang Bajo Village's approved official channels for tourism questions.",
-  eyebrow: "Official information",
   title: "Contact Karang Bajo Village",
   description:
-    "Use the official channels listed here for questions about visiting Karang Bajo.",
+    "For questions about visiting Karang Bajo, use the village's official channels below.",
   emptyTitle: "Official contact information is not available yet",
   emptyDescription:
-    "Approved official channels will appear here when they are configured and published.",
-  primaryEyebrow: "Primary official channel",
+    "Meanwhile, you can read about each place on the destinations page.",
   primaryTitle: "Village WhatsApp",
 } as const;
 
@@ -37,55 +39,61 @@ export default async function EnglishContactPage() {
 
   const { externalLinks, whatsappHref } = result.data;
   const hasContacts = Boolean(whatsappHref || externalLinks.length);
+  const platformNames = externalLinks
+    .map((link) =>
+      link.platform === "google-maps" ? "Google Maps" : "Tripadvisor",
+    )
+    .join(" and ");
+  // Contact page only: the homepage keeps its own wording.
+  const platformCopy = {
+    ...dictionary.home.externalTourism,
+    title: `Find Karang Bajo on ${platformNames}`,
+    description: "",
+  };
 
   return (
     <PublicShell locale="en" englishContactData={result}>
-      <div className="py-14 sm:py-20">
-        <PublicContainer>
-          <div className="mx-auto max-w-4xl">
-            <p className="text-sm font-bold tracking-[0.16em] text-emerald-800 uppercase">
-              {copy.eyebrow}
-            </p>
-            <h1 className="mt-3 font-serif text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl">
-              {copy.title}
-            </h1>
-            <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-600">
-              {copy.description}
-            </p>
-
-            {!hasContacts ? (
-              <div className="mt-10">
-                <EmptyContentState
-                  title={copy.emptyTitle}
-                  description={copy.emptyDescription}
-                />
-              </div>
-            ) : whatsappHref ? (
-              <section className="mt-10 rounded-3xl bg-emerald-900 p-6 text-white sm:p-8">
-                <p className="text-sm font-bold tracking-wide text-emerald-200 uppercase">
-                  {copy.primaryEyebrow}
-                </p>
-                <h2 className="mt-2 font-serif text-2xl font-bold">
-                  {copy.primaryTitle}
-                </h2>
-                <div className="mt-5">
+      <div className={styles.guide}>
+        <header className={styles.title}>
+          <h1>{copy.title}</h1>
+          <p>{copy.description}</p>
+        </header>
+        <div className={styles.channels}>
+          {!hasContacts ? (
+            <div className={styles.empty}>
+              <EmptyContentState
+                title={copy.emptyTitle}
+                description={copy.emptyDescription}
+              />
+              <Button asChild size="lg">
+                <Link href={PUBLIC_ENGLISH_DESTINATIONS_PATH}>
+                  See destinations
+                </Link>
+              </Button>
+            </div>
+          ) : (
+            <ul>
+              {whatsappHref ? (
+                <li>
+                  <h2>{copy.primaryTitle}</h2>
                   <EnglishOfficialContactCta
+                    guide
                     whatsappHref={whatsappHref}
                     copy={dictionary.home.contact}
-                    className="bg-white text-emerald-950 focus-visible:outline-amber-300"
                   />
-                </div>
-              </section>
-            ) : null}
-          </div>
-        </PublicContainer>
-
-        {hasContacts ? (
-          <ExternalTourismLinksSection
-            links={externalLinks}
-            copy={dictionary.home.externalTourism}
-          />
-        ) : null}
+                </li>
+              ) : null}
+              {externalLinks.length > 0 ? (
+                <li>
+                  <ExternalTourismLinksSection
+                    links={externalLinks}
+                    copy={platformCopy}
+                  />
+                </li>
+              ) : null}
+            </ul>
+          )}
+        </div>
       </div>
     </PublicShell>
   );

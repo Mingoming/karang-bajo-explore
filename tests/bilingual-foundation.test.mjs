@@ -5,6 +5,7 @@ import test from "node:test";
 import { getPublicNavigation } from "../config/public-navigation.ts";
 import {
   getEquivalentPublicRoute,
+  resolveEnglishDetail,
   getPublicRoute,
   PUBLIC_DETAIL_ROUTE_MANIFEST,
   PUBLIC_ROUTE_KEYS,
@@ -279,27 +280,14 @@ test("language switcher uses real reciprocal links and semantic current state", 
   assert.match(source, /aria-current="page"/);
   assert.match(source, /<a[\s\S]*?href=\{equivalent\}/);
   assert.match(source, /hrefLang={targetLocale}/);
-  assert.match(
-    source,
-    /currentFlagSrc =\s*locale === "id"\s*\? "\/icons\/flags\/indonesia\.svg"\s*:\s*"\/icons\/flags\/united-kingdom\.svg"/s,
-  );
-  assert.match(
-    source,
-    /targetFlagSrc =\s*targetLocale === "id"\s*\? "\/icons\/flags\/indonesia\.svg"\s*:\s*"\/icons\/flags\/united-kingdom\.svg"/s,
-  );
-  assert.match(source, /aria-hidden="true"/);
-  assert.match(
-    source,
-    /<Image[\s\S]*?src=\{currentFlagSrc\}[\s\S]*?alt=""[\s\S]*?aria-hidden="true"[\s\S]*?width=\{24\}[\s\S]*?height=\{16\}/,
-  );
-  assert.match(
-    source,
-    /<Image[\s\S]*?src=\{targetFlagSrc\}[\s\S]*?alt=""[\s\S]*?aria-hidden="true"[\s\S]*?width=\{24\}[\s\S]*?height=\{16\}/,
-  );
-  assert.equal(source.match(/<Image\b/g)?.length, 2);
-  assert.doesNotMatch(source, />\s*\{(?:currentLabel|targetLabel)\}\s*</);
-  assert.doesNotMatch(source, />\s*(?:ID|GB)\s*</);
-  assert.doesNotMatch(source, /[\u{1f1e6}-\u{1f1ff}]/u);
+  assert.match(source, /targetLocale\.toUpperCase\(\)/);
+  assert.match(source, /locale\.toUpperCase\(\)/);
+  assert.match(source, /result === "ready"/);
+  assert.match(source, /result === "not-found" \? "missing" : "failed"/);
+  assert.match(source, /href=\{collection\}/);
+  assert.match(source, /<DialogClose asChild>/);
+  assert.match(source, /<DialogDescription role="status"/);
+  assert.doesNotMatch(source, /<dialog|showModal/);
   assert.equal(PUBLIC_DICTIONARIES.id.languageSwitcher.id, "Bahasa Indonesia");
   assert.equal(PUBLIC_DICTIONARIES.en.languageSwitcher.en, "English");
   assert.equal(existsSync("public/icons/flags/indonesia.svg"), true);
@@ -473,4 +461,28 @@ test("unsupported English routes use localized not-found UI", () => {
   assert.doesNotMatch(englishNotFound, /href="\/kontak"/);
 
   assert.match(englishCatchAll, /notFound\(\)/);
+});
+
+test("English detail checks distinguish missing translations from lookup failures", async () => {
+  const loaders = {
+    tourismPackages: async () => ({ kind: "not-found" }),
+    homestays: async () => ({ kind: "error" }),
+    traditionalHouses: async () => {
+      throw new Error("unavailable");
+    },
+    destinations: async (slug) => ({
+      kind: slug === "kampung-adat-karang-bajo" ? "ready" : "not-found",
+    }),
+  };
+  for (const [path, expected] of [
+    ["/paket-wisata/cihuy", "not-found"],
+    ["/homestay/kaki-rinjani", "error"],
+    ["/rumah-adat/rumah-adat-singgan-ancak", "error"],
+    ["/destinasi/kampung-adat-karang-bajo", "ready"],
+    ["/destinasi", "error"],
+    ["/destinasi/a%2Fb", "error"],
+    ["/en/destinations/kampung-adat-karang-bajo", "error"],
+  ]) {
+    assert.equal(await resolveEnglishDetail(path, loaders), expected, path);
+  }
 });

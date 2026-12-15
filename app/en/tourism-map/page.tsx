@@ -1,5 +1,8 @@
-import { EmptyContentState } from "@/components/public/empty-content-state";
-import { PublicContainer } from "@/components/public/public-container";
+import Link from "next/link";
+
+import styles from "@/components/public/guide.module.css";
+import { Button } from "@/components/ui/button";
+import { PUBLIC_ENGLISH_CONTACT_PATH } from "@/config/public-routes";
 import { PublicShell } from "@/components/public/public-shell";
 import { ENGLISH_TOURISM_MAP_PAGE_COPY } from "@/features/public-map/copy";
 import { getPublishedEnglishTourismMapData } from "@/features/public-map/english-data";
@@ -25,22 +28,12 @@ export default async function EnglishTourismMapPage() {
 
   return (
     <PublicShell locale="en" englishContactData={contactResult}>
-      <section className="border-b border-emerald-950/10 bg-emerald-950 py-16 text-white sm:py-20">
-        <PublicContainer>
-          <p className="text-sm font-bold tracking-[0.18em] text-amber-300 uppercase">
-            {ENGLISH_TOURISM_MAP_PAGE_COPY.eyebrow}
-          </p>
-          <h1 className="mt-4 max-w-4xl font-serif text-4xl font-bold tracking-tight sm:text-5xl">
-            {ENGLISH_TOURISM_MAP_PAGE_COPY.title}
-          </h1>
-          <p className="mt-5 max-w-2xl text-lg leading-8 text-emerald-50/80">
-            {ENGLISH_TOURISM_MAP_PAGE_COPY.description}
-          </p>
-        </PublicContainer>
-      </section>
-
-      <section className="py-12 sm:py-16">
-        <PublicContainer>
+      <div className={styles.guide}>
+        <header className={styles.title}>
+          <h1>{ENGLISH_TOURISM_MAP_PAGE_COPY.title}</h1>
+          <p>{ENGLISH_TOURISM_MAP_PAGE_COPY.description}</p>
+        </header>
+        <div className={styles.mapPage}>
           {result.items.length > 0 ? (
             <PublicMap
               markers={result.markers}
@@ -48,13 +41,18 @@ export default async function EnglishTourismMapPage() {
               locale="en"
             />
           ) : (
-            <EmptyContentState
-              title={ENGLISH_TOURISM_MAP_PAGE_COPY.emptyTitle}
-              description={ENGLISH_TOURISM_MAP_PAGE_COPY.emptyDescription}
-            />
+            <div className={styles.empty} role="status">
+              <h2>{ENGLISH_TOURISM_MAP_PAGE_COPY.emptyTitle}</h2>
+              <p>{ENGLISH_TOURISM_MAP_PAGE_COPY.emptyDescription}</p>
+              <Button asChild size="lg">
+                <Link href={PUBLIC_ENGLISH_CONTACT_PATH}>
+                  Contact the village
+                </Link>
+              </Button>
+            </div>
           )}
-        </PublicContainer>
-      </section>
+        </div>
+      </div>
     </PublicShell>
   );
 }

@@ -6,6 +6,7 @@ import { getPublicDictionary } from "@/lib/i18n/dictionaries";
 import type { PublicLocale } from "@/lib/i18n/locale";
 
 import { PublicFooter } from "./public-footer";
+import { publicFonts } from "./public-fonts";
 import { PublicHeader } from "./public-header";
 
 export function PublicShell({
@@ -21,7 +22,7 @@ export function PublicShell({
   const mainContentId = locale === "id" ? "konten-utama" : "main-content";
 
   return (
-    <div className="flex min-h-screen min-w-0 flex-col overflow-x-clip bg-stone-50 text-slate-950">
+    <div className={`${publicFonts} flex min-h-screen min-w-0 flex-col overflow-x-clip bg-stone-50 text-slate-950`}>
       <a
         href={`#${mainContentId}`}
         className="sr-only z-50 rounded-md bg-emerald-950 px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"

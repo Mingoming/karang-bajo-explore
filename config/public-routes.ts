@@ -231,24 +231,44 @@ function getPublicDetailRouteSlug(pathname: string, pattern: PublicRoutePath) {
   return PUBLIC_SLUG_PATTERN.test(slug) ? slug : null;
 }
 
+type DetailKey = keyof typeof PUBLIC_DETAIL_ROUTE_MANIFEST;
+
+export function matchPublicDetail(pathname: string, locale: PublicLocale) {
+  for (const key of Object.keys(PUBLIC_DETAIL_ROUTE_MANIFEST) as DetailKey[]) {
+    const slug = getPublicDetailRouteSlug(
+      pathname,
+      PUBLIC_DETAIL_ROUTE_MANIFEST[key][locale],
+    );
+    if (slug) return { key, slug };
+  }
+  return null;
+}
+
+export async function resolveEnglishDetail(
+  pathname: string,
+  loaders: Record<DetailKey, (slug: string) => Promise<{ kind: string }>>,
+) {
+  const detail = matchPublicDetail(pathname, "id");
+  if (!detail) return "error";
+  try {
+    const { kind } = await loaders[detail.key](detail.slug);
+    return kind === "ready" || kind === "not-found" ? kind : "error";
+  } catch {
+    return "error";
+  }
+}
+
 function getEquivalentPublicDetailRoute(
   pathname: string,
   locale: PublicLocale,
   targetLocale: PublicLocale,
 ): PublicRoutePath | null {
-  for (const detailRoutes of Object.values(PUBLIC_DETAIL_ROUTE_MANIFEST)) {
-    const sourcePattern = detailRoutes[locale];
-    const targetPattern = detailRoutes[targetLocale];
-    const slug = getPublicDetailRouteSlug(pathname, sourcePattern);
-    if (!slug) continue;
-
-    return targetPattern.replace(
-      "[slug]",
-      encodeURIComponent(slug),
-    ) as PublicRoutePath;
-  }
-
-  return null;
+  const detail = matchPublicDetail(pathname, locale);
+  if (!detail) return null;
+  return PUBLIC_DETAIL_ROUTE_MANIFEST[detail.key][targetLocale].replace(
+    "[slug]",
+    encodeURIComponent(detail.slug),
+  ) as PublicRoutePath;
 }
 
 export function getPublicRoute(

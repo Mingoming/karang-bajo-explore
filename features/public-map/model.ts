@@ -119,7 +119,9 @@ export function filterPublicMapMarkersByDestinationCategory(
   });
 }
 
-export function getPublicMapNavigationUrl(item: PublicMapItem) {
+export function getPublicMapNavigationUrl(
+  item: Pick<PublicMapItem, "googleMapsUrl" | "latitude" | "longitude">,
+) {
   return (
     item.googleMapsUrl ??
     `https://www.google.com/maps/search/?api=1&query=${item.latitude},${item.longitude}`

@@ -1,8 +1,10 @@
 import Link from "next/link";
 
+import { OfficialWhatsappFloating } from "@/features/official-contact/official-whatsapp-floating";
+import { getEnglishPublicShellData } from "@/features/official-contact/public-shell-data";
 import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
 
-export default function EnglishNotFound() {
+export default async function EnglishNotFound() {
   const copy = PUBLIC_DICTIONARIES.en.states;
 
   return (
@@ -14,6 +16,10 @@ export default function EnglishNotFound() {
           {copy.notFoundAction}
         </Link>
       </div>
+      <OfficialWhatsappFloating
+        locale="en"
+        englishContactData={await getEnglishPublicShellData()}
+      />
     </main>
   );
 }

@@ -144,8 +144,25 @@ test("the entire destination card remains linked", () => {
 });
 
 test("destination location summary links to the implemented tourism map", () => {
-  assert.match(destinationLocationSummary, /href="\/peta-wisata"/);
-  assert.match(destinationLocationSummary, />\s*Lihat peta wisata\s*</);
+  assert.match(
+    destinationLocationSummary,
+    /copy\?\.mapHref \?\? "\/peta-wisata"/,
+  );
+  assert.match(destinationLocationSummary, /"Lihat peta"/);
+  assert.match(destinationLocationSummary, /isValidPublicMapCoordinate/);
+  assert.match(
+    destinationLocationSummary,
+    /getPublicMapNavigationUrl\(destination\)/,
+  );
+  for (const detail of [
+    detailPage,
+    read("app/en/destinations/[slug]/page.tsx"),
+  ]) {
+    assert.match(
+      detail,
+      /destination\.priceNote[\s\S]*<DestinationLocationSummary[\s\S]*destination\.description[\s\S]*<DestinationGallery/,
+    );
+  }
 
   assert.doesNotMatch(
     destinationLocationSummary,
@@ -179,12 +196,16 @@ test("above-the-fold destination images receive explicit browser priority", () =
     /fetchPriority=\{highPriority \? "high" : "auto"\}/,
   );
 
-  assert.match(destinationCard, /highPriority=\{highPriority\}/);
+  assert.match(destinationCard, /priority=\{highPriority\}/);
 
   assert.match(listPage, /destinations\.map\(\(destination, index\) =>/);
   assert.match(listPage, /highPriority=\{index === 0\}/);
 
-  assert.match(detailPage, /<DestinationImage[\s\S]*?highPriority/);
+  assert.match(detailPage, /<DestinationPhoto/);
+  assert.match(
+    read("components/public/destination-photo.tsx"),
+    /<DestinationImage[\s\S]*?highPriority/,
+  );
 });
 
 test("destination detail does not repeat its primary image in the gallery", () => {
@@ -194,4 +215,85 @@ test("destination detail does not repeat its primary image in the gallery", () =
   );
 
   assert.match(destinationGallery, /image\.id !== primaryImageId/);
+});
+
+async function loadDestinationCard() {
+  const { default: ts } = await import("typescript");
+  const jsxRuntime = import.meta.resolve("react/jsx-runtime");
+  const react = import.meta.resolve("react");
+  const stubs = {
+    "next/link": `import { jsx } from "${jsxRuntime}"; export default ({ href, children, ...props }) => jsx("a", { href, ...props, children });`,
+    "./destination-photo": `export const DestinationPhoto = () => null;`,
+    "./guide.module.css": `export default { row: "row" };`,
+  };
+  const { outputText } = ts.transpileModule(destinationCard, {
+    compilerOptions: {
+      jsx: ts.JsxEmit.ReactJSX,
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ES2022,
+    },
+  });
+  const source = outputText
+    .replace(/from "react\/jsx-runtime"/g, `from "${jsxRuntime}"`)
+    .replace(/from "react"/g, `from "${react}"`)
+    .replace(
+      /import (\w+|\{[^}]*\}) from "([^"]+)";/g,
+      (line, binding, from) =>
+        from in stubs
+          ? `import ${binding} from "data:text/javascript,${encodeURIComponent(stubs[from])}";`
+          : line,
+    );
+  return import(`data:text/javascript,${encodeURIComponent(source)}`);
+}
+
+test("each destination row link is named by its destination title only", async () => {
+  const { DestinationCard } = await loadDestinationCard();
+  const { createElement, Fragment } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const rows = [
+    {
+      slug: "kampung-adat-karang-bajo",
+      name: "Kampung Adat Karang Bajo",
+      categoryName: "Budaya",
+      summary: "Ringkasan pertama.",
+    },
+    {
+      slug: "air-terjun-contoh",
+      name: "Waterfall Example",
+      categoryName: "Nature",
+      summary: "Second summary.",
+    },
+  ];
+  const html = renderToStaticMarkup(
+    createElement(
+      Fragment,
+      null,
+      rows.map((destination) =>
+        createElement(DestinationCard, {
+          key: destination.slug,
+          destination: { ...destination, primaryImage: null },
+          href: `/destinasi/${destination.slug}`,
+        }),
+      ),
+    ),
+  );
+  const links = [...html.matchAll(/<a ([^>]*)>/g)].map(([, attrs]) => attrs);
+  assert.equal(links.length, rows.length);
+  const ids = links.map(
+    (attrs) => attrs.match(/aria-labelledby="([^"]+)"/)?.[1],
+  );
+  assert.equal(new Set(ids).size, rows.length, "title ids must be unique");
+  links.forEach((attrs, index) => {
+    assert.match(attrs, new RegExp(`href="/destinasi/${rows[index].slug}"`));
+    assert.match(attrs, /class="row"/);
+    const id = ids[index];
+    assert.ok(id, "row link must reference its title");
+    assert.doesNotMatch(id, /\s/, "a single title id, not combined card text");
+    const title = html.match(
+      new RegExp(
+        `<h2 id="${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}">([^<]*)</h2>`,
+      ),
+    );
+    assert.equal(title?.[1], rows[index].name);
+  });
 });

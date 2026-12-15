@@ -165,7 +165,8 @@ export default function PublicMapLeaflet({
   const initialMarker = markers[0];
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-slate-100 shadow-sm">
+    // The map credit sits bottom left, clear of the WhatsApp shortcut.
+    <div className="relative isolate overflow-hidden rounded-3xl border border-slate-200 bg-slate-100 shadow-sm [&_.leaflet-right]:right-auto! [&_.leaflet-right]:left-0! [&_.leaflet-right]:max-w-[calc(100%-5.5rem)]">
       <MapContainer
         center={[initialMarker.latitude, initialMarker.longitude]}
         zoom={15}
@@ -213,11 +214,11 @@ export default function PublicMapLeaflet({
                           width={280}
                           height={158}
                           unoptimized
-                          className="aspect-video w-full rounded-xl object-cover"
+                          className="aspect-video w-full object-cover"
                         />
                       ) : null}
 
-                      <p className="text-xs font-bold tracking-[0.12em] text-emerald-800 uppercase">
+                      <p className="text-sm text-muted-foreground">
                         {getEntityLabel(item, copy)}
                       </p>
 
@@ -234,7 +235,7 @@ export default function PublicMapLeaflet({
                       <div className="flex flex-wrap gap-2 pt-1">
                         <Link
                           href={item.href}
-                          className="inline-flex min-h-10 items-center rounded-full bg-emerald-900 px-4 py-2 text-sm font-bold text-white"
+                          className="inline-flex min-h-11 items-center bg-primary px-4 py-2 text-sm font-bold text-primary-foreground! focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         >
                           {copy.detailsAction}
                         </Link>
@@ -243,9 +244,10 @@ export default function PublicMapLeaflet({
                           href={getPublicMapNavigationUrl(item)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex min-h-10 items-center rounded-full border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700"
+                          className="inline-flex min-h-11 items-center px-1 py-2 text-sm font-bold text-primary! underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         >
                           {copy.mapsAction}
+                          <span className="sr-only"> {copy.newTab}</span>
                         </a>
                       </div>
                     </article>

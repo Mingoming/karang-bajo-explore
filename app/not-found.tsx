@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { OfficialWhatsappFloating } from "@/features/official-contact/official-whatsapp-floating";
+
 export default function NotFound() {
   return (
     <main className="application-state">
@@ -12,6 +14,7 @@ export default function NotFound() {
           Kembali ke beranda
         </Link>
       </div>
+      <OfficialWhatsappFloating locale="id" />
     </main>
   );
 }
