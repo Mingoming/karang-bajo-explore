@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useId } from "react";
 
 import type { PublicDestination } from "@/features/public-destinations/model";
 
@@ -17,8 +18,10 @@ export function DestinationCard({
   const photo = destination.primaryImage?.signedUrl
     ? destination.primaryImage
     : null;
+  // Chrome does not name a link from <article> content, so point at the row title.
+  const titleId = useId();
   return (
-    <Link href={href} className={styles.row}>
+    <Link href={href} className={styles.row} aria-labelledby={titleId}>
       <article>
         {photo && (
           <DestinationPhoto
@@ -31,7 +34,7 @@ export function DestinationCard({
         )}
         <div>
           <p>{destination.categoryName}</p>
-          <h2>{destination.name}</h2>
+          <h2 id={titleId}>{destination.name}</h2>
           <p>{destination.summary}</p>
         </div>
       </article>
