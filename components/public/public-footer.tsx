@@ -1,14 +1,22 @@
+import { Leaf, MapPin, Sprout, Star } from "lucide-react";
 import Link from "next/link";
 
 import { getPublicNavigation } from "@/config/public-navigation";
 import { SITE_CONFIG } from "@/config/site";
 import { getPublicOfficialContacts } from "@/features/official-contact/data";
-import { selectPublicFooterContactAction } from "@/features/official-contact/model";
+import {
+  selectExternalTourismLinks,
+  selectPublicFooterContactAction,
+} from "@/features/official-contact/model";
 import type { EnglishPublicShellDataResult } from "@/features/official-contact/public-shell-data";
+import { cn } from "@/lib/utils";
+import { getPublicRoute } from "@/config/public-routes";
 import type { PublicDictionary } from "@/lib/i18n/dictionaries";
 import type { PublicLocale } from "@/lib/i18n/locale";
 
-import { PublicContainer } from "./public-container";
+import styles from "./explore.module.css";
+import { PublicBrand } from "./public-brand";
+import { pill } from "./pill";
 
 export async function PublicFooter({
   locale,
@@ -21,9 +29,11 @@ export async function PublicFooter({
 }>) {
   const year = new Date().getFullYear();
   const navigation = getPublicNavigation(locale, dictionary);
+  const contactHref = getPublicRoute("contact", locale);
+  const contacts = locale === "id" ? await getPublicOfficialContacts() : null;
   const contactAction =
-    locale === "id"
-      ? selectPublicFooterContactAction(await getPublicOfficialContacts())
+    contacts
+      ? selectPublicFooterContactAction(contacts)
       : englishContactData?.kind === "ready" &&
           englishContactData.data.whatsappHref
         ? {
@@ -32,66 +42,125 @@ export async function PublicFooter({
           }
         : { kind: "unavailable" as const };
 
+  const copy = dictionary.home.explore;
+  const platforms = dictionary.home.externalTourism;
+  const links =
+    locale === "en"
+      ? englishContactData?.kind === "ready"
+        ? englishContactData.data.externalLinks
+        : []
+      : contacts?.kind === "ready"
+        ? selectExternalTourismLinks(contacts.contacts)
+        : [];
+
   return (
-    <footer className="bg-primary pt-14 pb-28 font-guide text-white/80 sm:pb-12">
-      <PublicContainer className="grid gap-10 md:grid-cols-2 lg:grid-cols-[1.2fr_1fr_1fr]">
-        <div>
-          <p className="pr-16 font-heading text-4xl font-extrabold text-white sm:pr-0">
-            {SITE_CONFIG.name}
-          </p>
-          <p className="mt-3 max-w-md pr-16 leading-7 sm:pr-0">
-            {dictionary.footer.description}
-          </p>
-        </div>
-        <nav aria-label={dictionary.navigation.label}>
-          <p className="font-bold text-white">
-            {dictionary.footer.navigationHeading}
-          </p>
-          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 pr-14 text-sm sm:pr-0">
-            {navigation.map((item) => (
-              <li key={item.href} data-route={item.key}>
-                <Link
-                  href={item.href}
-                  className="rounded-sm hover:text-white hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-straw"
-                >
-                  {item.label}
+    <footer className={styles.footer}>
+      <Leaf aria-hidden="true" className={styles.leafTop} />
+      <Sprout aria-hidden="true" className={styles.leafBottom} />
+      <div className={styles.wrap}>
+        <div className={styles.columns}>
+          <div>
+            <PublicBrand
+              locale={locale}
+              label={dictionary.shell.homeAriaLabel}
+            />
+            <p>{dictionary.footer.description}</p>
+            <p className={styles.hand}>{copy.footerNote}</p>
+            {links.length > 0 && (
+              <div className={styles.social}>
+                {links.map((link) => {
+                  const google = link.platform === "google-maps";
+                  const Icon = google ? MapPin : Star;
+                  return (
+                    <a
+                      key={link.platform}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={
+                        google
+                          ? platforms.googleMapsAccessible
+                          : platforms.tripadvisorAccessible
+                      }
+                    >
+                      <Icon aria-hidden="true" />
+                    </a>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <nav aria-label={dictionary.footer.navigationHeading}>
+            <p className={cn(styles.heading, styles.mono)}>
+              {dictionary.footer.navigationHeading}
+            </p>
+            <ul>
+              {navigation.slice(0, 9).map((item) => (
+                <li key={item.href} data-route={item.key}>
+                  <Link href={item.href}>{item.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div>
+            <p className={cn(styles.heading, styles.mono)}>
+              {dictionary.footer.informationHeading}
+            </p>
+            <p className="mt-3.5">{dictionary.shell.villageLabel}</p>
+            <p className="mt-3.5">{copy.footerPlace}</p>
+          </div>
+          <div>
+            <p className={cn(styles.heading, styles.mono)}>{copy.footerAsk}</p>
+            <p className="leading-relaxed">{copy.footerAskDetail}</p>
+            <div className={styles.ask}>
+              {contactHref && (
+                <Link href={contactHref} className={styles.askLink}>
+                  {copy.footerContact}
                 </Link>
+              )}
+              {contactAction.kind === "whatsapp" ? (
+                <a
+                  href={contactAction.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={pill("sage")}
+                >
+                  {dictionary.footer.whatsapp}
+                </a>
+              ) : contactAction.kind === "unavailable" ? (
+                <p>{dictionary.footer.unavailable}</p>
+              ) : null}
+            </div>
+          </div>
+        </div>
+        <svg
+          viewBox="0 0 1200 300"
+          aria-hidden="true"
+          className={styles.wordmark}
+        >
+          <text
+            x="600"
+            y="226"
+            textAnchor="middle"
+            fontSize="238"
+            letterSpacing="-7"
+          >
+            Karang Bajo
+          </text>
+        </svg>
+        <div className={styles.bottom}>
+          <p>
+            © {year} {SITE_CONFIG.name}. {dictionary.footer.copyright}
+          </p>
+          <ul>
+            {navigation.slice(9).map((item) => (
+              <li key={item.href} data-route={item.key}>
+                <Link href={item.href}>{item.label}</Link>
               </li>
             ))}
           </ul>
-        </nav>
-        <div>
-          <p className="font-bold text-white">
-            {dictionary.footer.informationHeading}
-          </p>
-          {contactAction.kind === "whatsapp" ? (
-            <a
-              href={contactAction.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-flex min-h-11 items-center border border-white/60 px-4 py-2 font-semibold text-white hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-straw"
-            >
-              {dictionary.footer.whatsapp}
-            </a>
-          ) : contactAction.kind === "contact-page" ? (
-            <Link
-              href="/kontak"
-              className="mt-4 inline-flex min-h-11 items-center text-sm font-bold hover:text-white hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-straw"
-            >
-              {dictionary.footer.contact}
-            </Link>
-          ) : (
-            <p className="mt-4 text-sm leading-6 text-white/70">
-              {dictionary.footer.unavailable}
-            </p>
-          )}
         </div>
-      </PublicContainer>
-      <PublicContainer className="mt-10 border-t border-white/10 pt-6 pr-20 text-sm text-white/70 sm:pr-8">
-        <p>
-          © {year} {SITE_CONFIG.name}. {dictionary.footer.copyright}
-        </p>
-      </PublicContainer>
+      </div>
     </footer>
   );
 }

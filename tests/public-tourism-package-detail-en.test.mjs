@@ -33,8 +33,17 @@ test("English Tourism Package detail uses the English loader and localized route
 });
 
 test("English Tourism Package detail renders translated media and itinerary without relation notes", () => {
-  assert.match(detailPage, /alt={tourismPackage\.primaryImage\.altText}/);
-  assert.match(detailPage, /alt={image\.altText}/);
+  // The opening photo and the gallery both take the translated image text.
+  assert.match(detailPage, /media: tourismPackage\.primaryImage/);
+  assert.match(detailPage, /images=\{tourismPackage\.gallery\}/);
+  assert.match(
+    read("components/public/photo-frame.tsx"),
+    /altText\.trim\(\)\.length > 1 \? photo\.altText : name/,
+  );
+  assert.match(
+    read("components/public/page-parts.tsx"),
+    /\{image\.caption && <figcaption>\{image\.caption\}<\/figcaption>\}/,
+  );
   assert.match(detailPage, /getPublicEnglishDestinationPath/);
   assert.doesNotMatch(detailPage, /destination\.notes|relation\.notes/);
   assert.doesNotMatch(modelSource, /notes/);

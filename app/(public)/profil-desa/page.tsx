@@ -1,13 +1,29 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { PublicContainer } from "@/components/public/public-container";
-import { buildPublicMetadata } from "@/features/seo/public-metadata";
+import { AccentText } from "@/components/public/accent-text";
+import styles from "@/components/public/explore.module.css";
+import {
+  AskBand,
+  FactCards,
+  MapsLink,
+  PageHero,
+  Story,
+  StorySection,
+} from "@/components/public/page-parts";
+import { OfficialContactCta } from "@/features/official-contact/official-contact-cta";
+import { getPublishedDestinations } from "@/features/public-destinations/data";
 import {
   getPublishedVillageProfile,
   getPublishedVillageProfileMetadata,
 } from "@/features/public-village-profile/data";
 import { getPublicVillageProfileTextSections } from "@/features/public-village-profile/model";
+import { cn } from "@/lib/utils";
+import { buildPublicMetadata } from "@/features/seo/public-metadata";
+import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
+
+const dictionary = PUBLIC_DICTIONARIES.id;
+const copy = dictionary.pages;
 
 export async function generateMetadata(): Promise<Metadata> {
   const profile = await getPublishedVillageProfileMetadata();
@@ -25,27 +41,6 @@ export async function generateMetadata(): Promise<Metadata> {
     title: `Profil ${profile.title}`,
     description: profile.description,
   });
-}
-
-function TextSection({
-  title,
-  content,
-}: Readonly<{
-  title: string;
-  content: string | null;
-}>) {
-  if (!content) return null;
-
-  return (
-    <section className="border-t border-emerald-950/10 pt-10">
-      <h2 className="font-serif text-3xl font-bold tracking-tight text-slate-950">
-        {title}
-      </h2>
-      <div className="mt-5 whitespace-pre-line text-base leading-8 text-slate-700">
-        {content}
-      </div>
-    </section>
-  );
 }
 
 export default async function VillageProfilePage() {
@@ -66,60 +61,76 @@ export default async function VillageProfilePage() {
       ? `https://www.google.com/maps/search/?api=1&query=${profile.latitude},${profile.longitude}`
       : null);
 
+  // The profile has no photo of its own; a missing one only drops the picture.
+  const places = await getPublishedDestinations();
+  const photo =
+    places.kind === "ready"
+      ? places.destinations.find((item) => item.primaryImage)
+      : undefined;
+  const sections = getPublicVillageProfileTextSections(profile);
+
   return (
-    <div className="py-14 sm:py-20">
-      <PublicContainer>
-        <div className="mx-auto max-w-4xl">
-          <p className="text-sm font-bold tracking-[0.16em] text-emerald-800 uppercase">
-            Mengenal desa
-          </p>
-
-          <h1 className="mt-3 font-serif text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl">
-            {profile.name}
-          </h1>
-
-          {profile.summary ? (
-            <p className="mt-6 text-xl leading-8 text-slate-600">
-              {profile.summary}
-            </p>
-          ) : null}
-
-          <div className="mt-10 whitespace-pre-line text-lg leading-9 text-slate-700">
-            {profile.description}
+    <div className={styles.page}>
+      <PageHero
+        eyebrow="Profil Desa"
+        title={profile.name}
+        lead={profile.summary ?? profile.description}
+        photo={
+          photo && {
+            media: photo.primaryImage,
+            name: photo.name,
+            slug: photo.slug,
+          }
+        }
+      />
+      {profile.summary && (
+        <section className={cn(styles.wrap, styles.about)}>
+          <div>
+            <p className={styles.eyebrow}>{copy.profile.about}</p>
+            <h2 className={styles.title}>
+              <AccentText>{copy.profile.title}</AccentText>
+            </h2>
           </div>
-
-          <div className="mt-14 space-y-12">
-            {getPublicVillageProfileTextSections(profile).map((section) => (
-              <TextSection key={section.title} {...section} />
-            ))}
-
-            {profile.address || mapHref ? (
-              <section className="border-t border-emerald-950/10 pt-10">
-                <h2 className="font-serif text-3xl font-bold tracking-tight text-slate-950">
-                  Lokasi
-                </h2>
-
-                {profile.address ? (
-                  <p className="mt-5 whitespace-pre-line leading-8 text-slate-700">
-                    {profile.address}
-                  </p>
-                ) : null}
-
-                {mapHref ? (
-                  <a
-                    href={mapHref}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-6 inline-flex min-h-11 items-center rounded-full bg-emerald-900 px-5 py-2.5 font-bold text-white hover:bg-emerald-800 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-emerald-700"
-                  >
-                    Buka lokasi di peta
-                  </a>
-                ) : null}
-              </section>
-            ) : null}
-          </div>
-        </div>
-      </PublicContainer>
+          <p className={styles.lead}>{profile.description}</p>
+        </section>
+      )}
+      {sections.length > 0 && (
+        <Story eyebrow={copy.profile.sections}>
+          {sections.map((section) => (
+            <StorySection
+              key={section.title}
+              id={`profil-${section.title.toLowerCase()}`}
+              title={section.title}
+            >
+              <p>{section.content}</p>
+            </StorySection>
+          ))}
+        </Story>
+      )}
+      {(profile.address || mapHref) && (
+        <FactCards
+          label="Lokasi"
+          facts={[
+            Boolean(profile.address) && {
+              label: "Lokasi",
+              value: profile.address,
+            },
+          ]}
+        >
+          {mapHref && (
+            <div className={styles.factActions}>
+              <MapsLink
+                href={mapHref}
+                label="Buka lokasi di peta"
+                newTab={copy.newTab}
+              />
+            </div>
+          )}
+        </FactCards>
+      )}
+      <AskBand dictionary={dictionary}>
+        <OfficialContactCta guide fallbackOnError />
+      </AskBand>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import styles from "./guide.module.css";
+import styles from "./explore.module.css";
 import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";

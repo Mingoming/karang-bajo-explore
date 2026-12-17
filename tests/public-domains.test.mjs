@@ -5,8 +5,9 @@ import test from "node:test";
 const read = (path) => readFileSync(path, "utf8");
 const data = read("features/public-domains/data.ts");
 const media = read("features/public-content/server.ts");
-const card = read("components/public/public-content-card.tsx");
-const image = read("components/public/public-media-image.tsx");
+const parts = read("components/public/page-parts.tsx");
+const image = read("components/public/destination-image.tsx");
+const styles = read("components/public/explore.module.css");
 const homepage = read("app/(public)/page.tsx");
 const packageDetail = read("app/(public)/paket-wisata/[slug]/page.tsx");
 const umkmDetail = read("app/(public)/umkm/[slug]/page.tsx");
@@ -80,9 +81,15 @@ test("unknown and unpublished slugs share not-found behavior", () => {
 });
 
 test("cards are fully linked and signed images bypass optimization", () => {
-  assert.match(card, /return \(\s*<Link[\s\S]*?<article/);
-  assert.match(card, /focus-visible:outline/);
-  assert.match(image, /<Image[\s\S]*?unoptimized/);
+  assert.match(parts, /export function ItemCard[\s\S]*?return \(\s*<Link/);
+  assert.match(
+    parts,
+    /export function OfferCard[\s\S]*?<Link href=\{href\}[\s\S]*?sr-only">: \{title\}/,
+  );
+  assert.match(styles, /\.page :focus-visible[^{]*\{\s*outline: 3px solid/);
+  // The photo route checks publication on every miss; see the destination tests.
+  assert.match(image, /<Image\b[\s\S]*?loader=/);
+  assert.doesNotMatch(image, /_next\/image/);
 });
 
 test("ordering, gallery mapping, and package destination privacy are deterministic", () => {
@@ -115,7 +122,10 @@ test("homepage integrates all six published collections", () => {
     assert.match(homepage, new RegExp(functionName));
   }
   assert.match(homepage, /Promise\.all/);
-  assert.equal((homepage.match(/getPublished\w+\(3\)/g) ?? []).length, 5);
+  assert.equal((homepage.match(/getPublished\w+\(3\)/g) ?? []).length, 4);
+  // Events come oldest first, so a limit would hide the next one.
+  assert.match(homepage, /getPublishedCulturalEvents\(\)/);
+  assert.match(homepage, /selectFeaturedEvent\(items\)/);
   assert.match(homepage, /getPublishedDestinations\(\)/);
   assert.match(data, /ordered = ordered\.limit\(limit\)/);
 });
@@ -153,7 +163,7 @@ test("published itinerary filtering stays ordered and visibly contiguous", async
     ],
   );
   assert.match(packageDetail, /map\(\(destination, index\)/);
-  assert.match(packageDetail, /\{index \+ 1\}/);
+  assert.match(packageDetail, /String\(index \+ 1\)/);
 });
 
 test("event schedules are WITA-stable and all-day events omit artificial times", async () => {
@@ -224,18 +234,47 @@ test("homepage does not disguise database failures as empty collections", () => 
 });
 
 test("optional detail sections avoid empty headings and expose package souvenir", () => {
+  // A fact without a value is dropped, and no facts at all means no section.
+  assert.match(
+    parts,
+    /facts\.filter\(\(fact\): fact is Fact => Boolean\(fact\)\)/,
+  );
+  assert.match(parts, /shown\.length === 0 && !children\) return null/);
   assert.match(
     umkmDetail,
-    /\{item\.address \|\|[\s\S]*?item\.contactWhatsapp \? \(/,
+    /Boolean\(item\.address\) && \{[\s\S]*?Boolean\(\s*item\.contactName \|\| item\.contactPhone \|\| item\.contactWhatsapp,?\s*\) && \{/,
   );
-
-  assert.match(
-    houseDetail,
-    /\{item\.visitorInformation \|\|[\s\S]*?item\.googleMapsUrl \? \(/,
-  );
-
+  assert.match(umkmDetail, /\{item\.googleMapsUrl && \(/);
+  assert.match(houseDetail, /Boolean\(item\.locationName\) && \{/);
+  assert.match(houseDetail, /\{item\.googleMapsUrl && \(/);
+  assert.match(houseDetail, /\{item\.visitorInformation && \(\s*<StorySection/);
   assert.match(
     packageDetail,
-    /\{item\.souvenir \? \([\s\S]*?>Suvenir<[\s\S]*?\{item\.souvenir\}/,
+    /Boolean\(item\.souvenir\) && \{\s*label: "Suvenir",\s*value: item\.souvenir/,
   );
+});
+
+test("the featured event is the next one, then the latest, and undated events claim nothing", async () => {
+  const { getEventStatus, selectFeaturedEvent } =
+    await import("../features/public-content/event-status.ts");
+  const now = Date.parse("2026-12-17T00:00:00Z");
+  const old = { startAt: "2025-08-01T00:00:00Z", endAt: null };
+  const recent = {
+    startAt: "2026-08-28T00:00:00Z",
+    endAt: "2026-08-29T04:00:00Z",
+  };
+  const running = {
+    startAt: "2026-12-16T00:00:00Z",
+    endAt: "2026-12-18T00:00:00Z",
+  };
+  const later = { startAt: "2027-08-18T00:00:00Z", endAt: null };
+  const undated = { startAt: null, endAt: null };
+
+  assert.equal(getEventStatus(recent, now), "held");
+  assert.equal(getEventStatus(running, now), "upcoming");
+  assert.equal(getEventStatus(undated, now), null);
+  assert.equal(selectFeaturedEvent([later, old, running], now), running);
+  assert.equal(selectFeaturedEvent([old, recent, undated], now), recent);
+  assert.equal(selectFeaturedEvent([undated], now), undated);
+  assert.equal(selectFeaturedEvent([], now), null);
 });

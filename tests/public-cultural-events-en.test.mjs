@@ -273,7 +273,7 @@ test("English list fails closed for a missing primary while gallery is optional"
 test("English list route is localized and has no Indonesian fallback", () => {
   assert.match(listPage, /getPublishedEnglishCulturalEvents/);
   assert.match(listPage, /<PublicShell locale="en"/);
-  assert.match(listPage, /EmptyContentState/);
+  assert.match(listPage, /events\.length === 0 \? \(\s*<EmptyPanel/);
   assert.match(listPage, /ENGLISH_CULTURAL_EVENT_COPY/);
   assert.match(listPage, /getPublicEnglishCulturalEventPath/);
   assert.doesNotMatch(

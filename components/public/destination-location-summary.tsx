@@ -12,7 +12,8 @@ import {
   getPublicMapNavigationUrl,
   isValidPublicMapCoordinate,
 } from "@/features/public-map/model";
-import styles from "./guide.module.css";
+import styles from "./explore.module.css";
+import { pill } from "./pill";
 
 export type DestinationLocationSummaryCopy = Readonly<{
   sectionId: string;
@@ -46,20 +47,24 @@ export function DestinationLocationSummary({
     >
       <div className={styles.actions}>
         {directions && (
-          <Button asChild size="lg">
-            <a href={directions} target="_blank" rel="noopener noreferrer">
-              {copy?.googleMapsLabel ?? "Buka Google Maps"}{" "}
+          <a
+            href={directions}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={pill()}
+          >
+            {copy?.googleMapsLabel ?? "Buka Google Maps"}{" "}
               <span className="sr-only">
                 {copy?.googleMapsAccessibleLabel ?? "di tab baru"}
               </span>
-            </a>
-          </Button>
+          </a>
         )}
-        <Button asChild variant="link" className="px-0 font-bold">
-          <Link href={copy?.mapHref ?? "/peta-wisata"}>
-            {copy?.mapLabel ?? "Lihat peta"}
-          </Link>
-        </Button>
+        <Link
+          href={copy?.mapHref ?? "/peta-wisata"}
+          className={pill("outline")}
+        >
+          {copy?.mapLabel ?? "Lihat peta"}
+        </Link>
       </div>
       {valid && (
         <Collapsible className={styles.coordinates}>

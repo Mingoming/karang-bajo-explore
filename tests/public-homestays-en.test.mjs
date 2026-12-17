@@ -159,7 +159,7 @@ test("English Homestay loader reads only fail-closed English projections", async
   ])
     assert.doesNotMatch(loaderSource, new RegExp(forbidden));
   assert.match(listPage, /getPublishedEnglishHomestays/);
-  assert.match(listPage, /EmptyContentState/);
+  assert.match(listPage, /homestays\.length === 0 \? \(\s*<EmptyPanel/);
   assert.match(listPage, /<PublicShell locale="en"/);
   assert.doesNotMatch(
     listPage + loaderSource,

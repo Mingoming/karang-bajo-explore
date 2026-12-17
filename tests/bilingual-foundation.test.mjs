@@ -363,9 +363,12 @@ test("English contact route uses the safe loader and preserves empty versus erro
   assert.match(page, /getEnglishPublicShellData\(\)/);
   assert.match(page, /if \(result\.kind === "error"\)/);
   assert.match(page, /PUBLIC_ENGLISH_CONTACT_UNAVAILABLE/);
-  assert.match(page, /<EmptyContentState/);
+  assert.match(page, /hasContacts \? \([\s\S]*\) : \(\s*<EmptyPanel/);
   assert.match(page, /<EnglishOfficialContactCta/);
-  assert.match(page, /<ExternalTourismLinksSection/);
+  assert.match(
+    page,
+    /externalLinks\.map[\s\S]*?target="_blank"\s*rel="noopener noreferrer"/,
+  );
   assert.match(page, /<PublicShell locale="en"/);
   assert.doesNotMatch(
     page,

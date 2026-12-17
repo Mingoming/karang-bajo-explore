@@ -1,11 +1,16 @@
-import { buildPublicMetadata } from "@/features/seo/public-metadata";
-
 import Link from "next/link";
 
-import styles from "@/components/public/guide.module.css";
-import { Button } from "@/components/ui/button";
+import styles from "@/components/public/explore.module.css";
+import { EmptyPanel, PageHero } from "@/components/public/page-parts";
 import { getPublishedPublicMapData } from "@/features/public-map/data";
 import { PublicMap } from "@/features/public-map/public-map";
+import { cn } from "@/lib/utils";
+import { buildPublicMetadata } from "@/features/seo/public-metadata";
+import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
+import { pill } from "@/components/public/pill";
+
+const dictionary = PUBLIC_DICTIONARIES.id;
+const copy = dictionary.pages;
 
 export const metadata = buildPublicMetadata({
   title: "Peta Wisata",
@@ -21,28 +26,27 @@ export default async function TourismMapPage() {
   }
 
   return (
-    <div className={styles.guide}>
-      <header className={styles.title}>
-        <h1>Peta wisata</h1>
-        <p>
-          Titik tempat di Karang Bajo. Semua lokasinya juga tercantum di bawah
-          peta.
-        </p>
-      </header>
-      <div className={styles.mapPage}>
+    <div className={styles.page}>
+      <PageHero
+        eyebrow="Peta Wisata"
+        title={copy.tourismMap.title}
+        lead={copy.tourismMap.lead}
+      />
+      <div className={cn(styles.wrap, styles.mapPage)}>
         {result.items.length > 0 ? (
           <PublicMap
             markers={result.markers}
             destinationCategories={result.destinationCategories}
           />
         ) : (
-          <div className={styles.empty} role="status">
-            <h2>Belum ada lokasi untuk ditampilkan</h2>
-            <p>Lokasi akan tampil di sini setelah diterbitkan.</p>
-            <Button asChild size="lg">
-              <Link href="/kontak">Kontak desa</Link>
-            </Button>
-          </div>
+          <EmptyPanel
+            title="Belum ada lokasi untuk ditampilkan"
+            description="Lokasi akan tampil di sini setelah diterbitkan."
+          >
+            <Link href="/kontak" className={pill()}>
+              Kontak desa
+            </Link>
+          </EmptyPanel>
         )}
       </div>
     </div>

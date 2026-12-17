@@ -1,10 +1,22 @@
-import { buildPublicMetadata } from "@/features/seo/public-metadata";
 import Link from "next/link";
 
-import { DestinationCard } from "@/components/public/destination-card";
-import styles from "@/components/public/guide.module.css";
+import styles from "@/components/public/explore.module.css";
+import {
+  AskBand,
+  EmptyPanel,
+  ItemCard,
+  PageHero,
+} from "@/components/public/page-parts";
 import { Button } from "@/components/ui/button";
+import { OfficialContactCta } from "@/features/official-contact/official-contact-cta";
 import { getPublishedDestinations } from "@/features/public-destinations/data";
+import { formatDestinationPrice } from "@/features/public-destinations/model";
+import { buildPublicMetadata } from "@/features/seo/public-metadata";
+import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
+import { pill } from "@/components/public/pill";
+
+const dictionary = PUBLIC_DICTIONARIES.id;
+const copy = dictionary.pages;
 
 export const metadata = buildPublicMetadata({
   title: "Destinasi",
@@ -44,75 +56,95 @@ export default async function DestinationListPage({
     ),
   );
 
+  const lead = destinations.find((item) => item.primaryImage);
+
   return (
-    <div className={styles.guide}>
-      <header className={styles.title}>
-        <h1>Destinasi</h1>
-        <p>Tempat yang bisa dikunjungi di Desa Karang Bajo, Bayan.</p>
-      </header>
-      {usedCategories.length > 1 && (
-        <nav aria-label="Kategori destinasi" className={styles.filters}>
-          <Button
-            asChild
-            variant={selectedCategory ? "outline" : "default"}
-            size="lg"
-          >
-            <Link
-              href="/destinasi"
-              aria-current={!selectedCategory ? "page" : undefined}
+    <div className={styles.page}>
+      <PageHero
+        eyebrow="Destinasi"
+        title={copy.destinations.title}
+        lead={copy.destinations.lead}
+        photo={
+          lead && {
+            media: lead.primaryImage,
+            name: lead.name,
+            slug: lead.slug,
+          }
+        }
+      />
+      <section className={styles.wrap} aria-label="Daftar destinasi">
+        {usedCategories.length > 1 && (
+          <nav aria-label="Kategori destinasi" className={styles.filters}>
+            <Button
+              asChild
+              variant={selectedCategory ? "outline" : "default"}
+              size="lg"
             >
-              Semua
-            </Link>
-          </Button>
-          {usedCategories.map((category) => {
-            const active = selectedCategory === category.slug;
-            return (
-              <Button
-                key={category.id}
-                asChild
-                variant={active ? "default" : "outline"}
-                size="lg"
+              <Link
+                href="/destinasi"
+                aria-current={!selectedCategory ? "page" : undefined}
               >
-                <Link
-                  href={`/destinasi?kategori=${category.slug}`}
-                  aria-current={active ? "page" : undefined}
+                Semua
+              </Link>
+            </Button>
+            {usedCategories.map((category) => {
+              const active = selectedCategory === category.slug;
+              return (
+                <Button
+                  key={category.id}
+                  asChild
+                  variant={active ? "default" : "outline"}
+                  size="lg"
                 >
-                  {category.name}
-                </Link>
-              </Button>
-            );
-          })}
-        </nav>
-      )}
-      <section className={styles.list} aria-label="Daftar destinasi">
+                  <Link
+                    href={`/destinasi?kategori=${category.slug}`}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    {category.name}
+                  </Link>
+                </Button>
+              );
+            })}
+          </nav>
+        )}
         {destinations.length === 0 ? (
-          <div className={styles.empty} role="status">
-            <h2>
-              {selectedCategory
-                ? "Tidak ada destinasi dalam kategori ini"
-                : "Belum ada destinasi yang dipublikasikan"}
-            </h2>
-            <p>Peta wisata dan kontak desa tetap bisa dipakai.</p>
-            <div className={styles.actions}>
-              <Button asChild size="lg">
-                <Link href="/peta-wisata">Lihat peta</Link>
-              </Button>
-              <Button asChild variant="link" className="px-0 font-bold">
-                <Link href="/kontak">Kontak desa</Link>
-              </Button>
-            </div>
+          <div className={styles.items}>
+            <EmptyPanel
+              title={
+                selectedCategory
+                  ? "Tidak ada destinasi dalam kategori ini"
+                  : "Belum ada destinasi yang dipublikasikan"
+              }
+              description="Peta wisata dan kontak desa tetap bisa dipakai."
+            >
+              <Link href="/peta-wisata" className={pill()}>
+                Lihat peta
+              </Link>
+              <Link href="/kontak" className={pill("outline")}>
+                Kontak desa
+              </Link>
+            </EmptyPanel>
           </div>
         ) : (
-          destinations.map((destination, index) => (
-            <DestinationCard
-              key={destination.id}
-              destination={destination}
-              href={`/destinasi/${encodeURIComponent(destination.slug)}`}
-              highPriority={index === 0}
-            />
-          ))
+          <div className={styles.items}>
+            {destinations.map((destination) => (
+              <ItemCard
+                key={destination.id}
+                href={`/destinasi/${encodeURIComponent(destination.slug)}`}
+                image={destination.primaryImage}
+                slug={destination.slug}
+                status={destination.categoryName}
+                meta={formatDestinationPrice(destination.entranceFee)}
+                title={destination.name}
+                text={destination.summary}
+              />
+            ))}
+          </div>
         )}
       </section>
+      <AskBand dictionary={dictionary}>
+        <OfficialContactCta guide fallbackOnError />
+      </AskBand>
     </div>
   );
 }

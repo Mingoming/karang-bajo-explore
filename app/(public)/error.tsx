@@ -1,16 +1,18 @@
 "use client";
 
-import { PublicContainer } from "@/components/public/public-container";
 import { PublicStatePanel } from "@/components/public/public-state-panel";
+import { pill } from "@/components/public/pill";
 
-export default function PublicError() {
+export default function PublicError({ reset }: { reset: () => void }) {
   return (
-    <PublicContainer className="py-20">
-      <PublicStatePanel
-        state="error"
-        title="Informasi belum dapat dimuat"
-        description="Silakan coba kembali beberapa saat lagi."
-      />
-    </PublicContainer>
+    <PublicStatePanel
+      state="error"
+      title="Informasi belum dapat dimuat"
+      description="Silakan coba kembali beberapa saat lagi."
+    >
+      <button type="button" onClick={reset} className={pill()}>
+        Coba lagi
+      </button>
+    </PublicStatePanel>
   );
 }

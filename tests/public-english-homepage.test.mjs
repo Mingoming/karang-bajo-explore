@@ -2,43 +2,46 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { getPublicRoute } from "../config/public-routes.ts";
+
 const read = (path) => readFileSync(path, "utf8");
 
 const page = read("app/en/page.tsx");
 const dictionary = read("lib/i18n/dictionaries.ts");
-const hero = read("components/public/public-hero.tsx");
-const card = read("components/public/public-content-card.tsx");
+const home = read("components/public/home-body.tsx");
 const mapEmbed = read("features/public-map/public-map-embed.tsx");
 
 test("English homepage exposes every supported English public route", () => {
-  for (const route of [
-    "PUBLIC_ENGLISH_VILLAGE_PROFILE_PATH",
-    "PUBLIC_ENGLISH_DESTINATIONS_PATH",
-    "PUBLIC_ENGLISH_TOURISM_PACKAGES_PATH",
-    "PUBLIC_ENGLISH_TRADITIONAL_HOUSES_PATH",
-    "PUBLIC_ENGLISH_CULTURAL_EVENTS_PATH",
-    "PUBLIC_ENGLISH_HOMESTAYS_PATH",
-    "PUBLIC_ENGLISH_UMKMS_PATH",
+  assert.match(page, /<HomeBody\s+locale="en"/);
+  for (const [key, path] of [
+    ["profile", "/en/village-profile"],
+    ["destinations", "/en/destinations"],
+    ["tourismPackages", "/en/tourism-packages"],
+    ["traditionalHouses", "/en/traditional-houses"],
+    ["culturalEvents", "/en/cultural-events"],
+    ["homestays", "/en/homestays"],
+    ["umkm", "/en/local-businesses"],
+    ["tourismMap", "/en/tourism-map"],
   ]) {
-    assert.match(page, new RegExp(route));
+    assert.match(home, new RegExp(`(?:route|detail)\\("${key}"`));
+    assert.equal(getPublicRoute(key, "en"), path);
   }
+  // Every link of the shared body is built for the page's own locale.
+  assert.match(home, /getPublicRoute\(key, locale\)/);
+  assert.doesNotMatch(home, /href="\//);
 
-  for (const section of [
-    "english-village-profile",
-    "english-destinations",
-    "english-tourism-packages",
-    "english-traditional-houses",
-    "english-cultural-events",
-    "english-homestays",
-    "english-local-businesses",
-    "english-tourism-map",
+  for (const prop of [
+    "destinations",
+    "profile",
+    "houses",
+    "event",
+    "stays",
+    "tourPackage",
+    "businesses",
+    "markers",
   ]) {
-    assert.match(page, new RegExp(`id=\\"${section}\\"`));
+    assert.match(page, new RegExp(`\\b${prop}=\\{`));
   }
-
-  assert.match(page, /<PublicHero[\s\S]*?destinations=\{destinations\}/);
-  assert.match(hero, /destinations\.length > 0/);
-  assert.doesNotMatch(hero, /secondaryHref/);
   assert.match(page, /profileResult\.kind === "ready"/);
 });
 
@@ -71,16 +74,17 @@ test("English homepage uses approved English loaders and fail-closed list result
 });
 
 test("English homepage leads to destinations before the map without full map UI", () => {
-  const profilePosition = page.indexOf('id="english-village-profile"');
-  const mapPosition = page.indexOf('id="english-tourism-map"');
-  const destinationsPosition = page.indexOf('id="english-destinations"');
+  const profilePosition = home.indexOf('id="profil-desa"');
+  const mapPosition = home.indexOf('id="peta-wisata"');
+  const destinationsPosition = home.indexOf('id="destinasi"');
 
   assert.ok(profilePosition >= 0);
   assert.ok(destinationsPosition > profilePosition);
   assert.ok(mapPosition > destinationsPosition);
+  assert.match(page, /markers=\{tourismMapResult\.markers\}/);
   assert.match(
-    page,
-    /<PublicMapEmbed[\s\S]*markers=\{tourismMapResult\.markers\}[\s\S]*locale="en"/,
+    home,
+    /<PublicMapEmbed markers=\{markers\} locale=\{locale\} \/>/,
   );
   assert.doesNotMatch(
     page,
@@ -136,24 +140,27 @@ test("English homepage has no stale foundation copy or Indonesian card fallback"
     "English information status",
   ]) {
     assert.doesNotMatch(
-      `${page}\n${dictionary}\n${hero}`,
+      `${page}\n${dictionary}\n${home}`,
       new RegExp(staleCopy),
     );
   }
 
-  assert.match(card, /copy\?: PublicContentCardCopy/);
-  assert.match(page, /<GuideLinks[\s\S]*?packages\.map/);
   assert.match(page, /title: item\.name/);
-  assert.doesNotMatch(page, /tourismPackage\.(?:description|itinerary)/);
+  assert.doesNotMatch(page, /tourPackage\.itinerary/);
   assert.doesNotMatch(
     page,
     /Lihat detail|Profil Desa|Destinasi|Rumah Adat|Acara Budaya/,
   );
+  // The shared body takes its wording from the dictionary; the one Indonesian
+  // pattern only trims a prefix that the section label already states.
+  assert.doesNotMatch(
+    home.replace("/^Rumah Adat\\s+/i", ""),
+    />\s*[A-Z][a-z]+ [a-z]+[^<{]*<\/|Lihat detail|Profil Desa|Rumah Adat/,
+  );
 });
 
-test("English links use the dictionary while Indonesian card defaults remain available", () => {
-  assert.match(card, /const INDONESIAN_COPY/);
-  assert.match(card, /detailAction: "Lihat detail"/);
-  assert.match(card, /copy = INDONESIAN_COPY/);
-  assert.match(page, /dictionary\.home\.places/);
+test("homepage wording comes from the dictionary of its own locale", () => {
+  assert.match(page, /dictionary=\{dictionary\}/);
+  assert.match(page, /const dictionary = PUBLIC_DICTIONARIES\.en;/);
+  assert.match(home, /const copy = dictionary\.home\.explore;/);
 });

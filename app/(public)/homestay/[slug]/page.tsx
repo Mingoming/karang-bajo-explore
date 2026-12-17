@@ -1,13 +1,33 @@
+import { Check } from "lucide-react";
 import type { Metadata } from "next";
-import { buildPublicMetadata } from "@/features/seo/public-metadata";
 import { notFound } from "next/navigation";
-import { PublicDetailPage } from "@/components/public/public-detail-page";
+
+import styles from "@/components/public/explore.module.css";
+import {
+  AskBand,
+  DetailHero,
+  FactCards,
+  formatCoordinates,
+  ItemCard,
+  MapsLink,
+  MoreItems,
+  PhotoGallery,
+  Story,
+  StorySection,
+} from "@/components/public/page-parts";
 import { OfficialContactCta } from "@/features/official-contact/official-contact-cta";
 import { formatRupiah } from "@/features/public-content/model";
 import {
   getPublishedHomestay,
   getPublishedHomestayMetadata,
+  getPublishedHomestays,
 } from "@/features/public-domains/data";
+import { buildPublicMetadata } from "@/features/seo/public-metadata";
+import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
+
+const dictionary = PUBLIC_DICTIONARIES.id;
+const copy = dictionary.pages;
+
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -28,77 +48,109 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 export default async function Page({ params }: Props) {
-  const result = await getPublishedHomestay((await params).slug);
+  const [result, list] = await Promise.all([
+    getPublishedHomestay((await params).slug),
+    getPublishedHomestays(),
+  ]);
   if (result.kind === "not-found") notFound();
   if (result.kind === "error") throw new Error("PUBLIC_HOMESTAY_UNAVAILABLE");
   const item = result.item;
+
   return (
-    <PublicDetailPage
-      item={item}
-      backHref="/homestay"
-      backLabel="Semua homestay"
-    >
-      <section>
-        <h2 className="font-serif text-3xl font-bold">Tentang homestay</h2>
-        <p className="mt-4 whitespace-pre-line leading-8 text-slate-700">
-          {item.description}
-        </p>
-        <p className="mt-5 font-bold">
-          {formatRupiah(item.pricePerNight)} per malam
-        </p>
-        {item.priceNote ? (
-          <p className="mt-2 text-slate-600">{item.priceNote}</p>
-        ) : null}
-      </section>
-      {item.facilities.length ? (
-        <section>
-          <h2 className="font-serif text-3xl font-bold">Fasilitas</h2>
-          <ul className="mt-4 list-disc space-y-2 pl-5">
-            {item.facilities.map((value) => (
-              <li key={value}>{value}</li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      {item.address ||
-      item.latitude !== null ||
-      item.googleMapsUrl ||
-      item.ownerName ||
-      item.phone ? (
-        <section>
-          <h2 className="font-serif text-3xl font-bold">Lokasi dan kontak</h2>
-          {item.address ? <p className="mt-4">{item.address}</p> : null}
-          {item.latitude !== null ? (
-            <p className="mt-2 text-slate-600">
-              Latitude {item.latitude}, longitude {item.longitude}
-            </p>
-          ) : null}
-          {item.googleMapsUrl ? (
-            <a
+    <article className={styles.page}>
+      <DetailHero
+        breadcrumbLabel={copy.breadcrumb}
+        parent={{ href: "/homestay", label: "Semua homestay" }}
+        tag={item.eyebrow}
+        title={item.title}
+        summary={item.summary}
+        photo={{
+          media: item.primaryImage,
+          name: item.title,
+          slug: item.slug,
+        }}
+      />
+      <FactCards
+        label={copy.facts}
+        facts={[
+          {
+            label: "Harga",
+            value: `${formatRupiah(item.pricePerNight)} per malam`,
+            note: item.priceNote,
+          },
+          Boolean(item.address) && { label: "Alamat", value: item.address },
+          Boolean(item.ownerName || item.phone) && {
+            label: "Kontak",
+            value: [item.ownerName, item.phone].filter(Boolean).join("\n"),
+          },
+          item.latitude !== null &&
+            item.longitude !== null && {
+              label: copy.coordinates,
+              value: formatCoordinates(item.latitude, item.longitude),
+            },
+        ]}
+      >
+        {item.googleMapsUrl && (
+          <div className={styles.factActions}>
+            <MapsLink
               href={item.googleMapsUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-4 inline-block font-bold text-emerald-800 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-emerald-700"
-            >
-              Buka lokasi homestay di Google Maps
-            </a>
-          ) : null}
-          {item.ownerName || item.phone ? (
-            <p className="mt-4">
-              Kontak: {[item.ownerName, item.phone].filter(Boolean).join(" · ")}
-            </p>
-          ) : null}
-        </section>
-      ) : null}
-      <section className="rounded-2xl bg-emerald-50 p-6">
-        <h2 className="font-serif text-2xl font-bold">Pertanyaan kunjungan</h2>
-        <div className="mt-5">
-          <OfficialContactCta
-            className="bg-emerald-900 text-white focus-visible:outline-emerald-700"
-            compact
-          />
-        </div>
-      </section>
-    </PublicDetailPage>
+              label="Buka lokasi homestay di Google Maps"
+              newTab={copy.newTab}
+            />
+          </div>
+        )}
+      </FactCards>
+      <Story eyebrow="Homestay">
+        <StorySection id="tentang-homestay" title="Tentang homestay">
+          <p>{item.description}</p>
+        </StorySection>
+        {item.facilities.length > 0 && (
+          <StorySection id="fasilitas" title="Fasilitas">
+            <ul className={styles.ticks}>
+              {item.facilities.map((facility) => (
+                <li key={facility}>
+                  <Check aria-hidden="true" />
+                  {facility}
+                </li>
+              ))}
+            </ul>
+          </StorySection>
+        )}
+        <PhotoGallery
+          id="galeri-konten"
+          title="Galeri"
+          images={item.gallery}
+          primaryImageId={item.primaryImage?.id ?? null}
+        />
+      </Story>
+      {list.kind === "ready" && (
+        <MoreItems
+          dictionary={dictionary}
+          action="Semua homestay"
+          href="/homestay"
+        >
+          {list.items
+            .filter((other) => other.slug !== item.slug)
+            .slice(0, 4)
+            .map((other) => (
+              <ItemCard
+                key={other.id}
+                href={`/homestay/${encodeURIComponent(other.slug)}`}
+                image={other.primaryImage}
+                slug={other.slug}
+                meta={`${formatRupiah(other.pricePerNight)} per malam`}
+                title={other.title}
+                text={other.summary}
+              />
+            ))}
+        </MoreItems>
+      )}
+      <AskBand
+        dictionary={dictionary}
+        title="Ingin menginap? Tanya ketersediaan kamar."
+      >
+        <OfficialContactCta guide compact />
+      </AskBand>
+    </article>
   );
 }

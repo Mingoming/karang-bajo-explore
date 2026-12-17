@@ -1,14 +1,28 @@
+import { Check } from "lucide-react";
 import type { Metadata } from "next";
-import { buildPublicMetadata } from "@/features/seo/public-metadata";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PublicDetailPage } from "@/components/public/public-detail-page";
+import Link from "next/link";
+
+import styles from "@/components/public/explore.module.css";
+import {
+  AskBand,
+  DetailHero,
+  FactCards,
+  PhotoGallery,
+  Story,
+  StorySection,
+} from "@/components/public/page-parts";
 import { OfficialContactCta } from "@/features/official-contact/official-contact-cta";
 import { formatRupiah } from "@/features/public-content/model";
 import {
   getPublishedPackage,
   getPublishedPackageMetadata,
 } from "@/features/public-domains/data";
+import { buildPublicMetadata } from "@/features/seo/public-metadata";
+import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
+
+const dictionary = PUBLIC_DICTIONARIES.id;
+const copy = dictionary.pages;
 
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -30,100 +44,89 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 export default async function Page({ params }: Props) {
-  const { slug } = await params;
-  const result = await getPublishedPackage(slug);
+  const result = await getPublishedPackage((await params).slug);
   if (result.kind === "not-found") notFound();
   if (result.kind === "error") throw new Error("PUBLIC_PACKAGE_UNAVAILABLE");
   const item = result.item;
+
   return (
-    <PublicDetailPage
-      item={item}
-      backHref="/paket-wisata"
-      backLabel="Semua paket"
-    >
-      <section>
-        <h2 className="font-serif text-3xl font-bold">Tentang paket</h2>
-        <p className="mt-4 whitespace-pre-line leading-8 text-slate-700">
-          {item.description}
-        </p>
-        <dl className="mt-6 grid gap-4 sm:grid-cols-3">
-          <div>
-            <dt className="font-bold">Jenis</dt>
-            <dd>{item.packageType}</dd>
-          </div>
-          <div>
-            <dt className="font-bold">Durasi</dt>
-            <dd>
-              {item.durationValue} {item.durationUnit}
-            </dd>
-          </div>
-          <div>
-            <dt className="font-bold">Harga</dt>
-            <dd>{formatRupiah(item.price)}</dd>
-          </div>
-        </dl>
-        {item.priceNote ? (
-          <p className="mt-4 text-slate-600">{item.priceNote}</p>
-        ) : null}
-      </section>
-      {item.facilities.length ? (
-        <section>
-          <h2 className="font-serif text-3xl font-bold">Fasilitas</h2>
-          <ul className="mt-4 list-disc space-y-2 pl-5">
-            {item.facilities.map((facility) => (
-              <li key={facility}>{facility}</li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {item.souvenir ? (
-        <section>
-          <h2 className="font-serif text-3xl font-bold">Suvenir</h2>
-          <p className="mt-4 whitespace-pre-line leading-8 text-slate-700">
-            {item.souvenir}
-          </p>
-        </section>
-      ) : null}
-
-      <section>
-        <h2 className="font-serif text-3xl font-bold">Urutan destinasi</h2>
-        {item.itinerary.length ? (
-          <ol className="mt-5 space-y-4">
-            {item.itinerary.map((destination, index) => (
-              <li
-                key={destination.id}
-                className="rounded-2xl border border-slate-200 p-5"
-              >
-                <Link
-                  href={`/destinasi/${destination.slug}`}
-                  className="font-bold text-emerald-800"
-                >
-                  {index + 1}. {destination.name}
-                </Link>
-                {destination.notes ? (
-                  <p className="mt-2 text-slate-600">{destination.notes}</p>
-                ) : null}
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="mt-4 text-slate-600">
-            Belum ada destinasi terbit yang dapat ditampilkan.
-          </p>
+    <article className={styles.page}>
+      <DetailHero
+        breadcrumbLabel={copy.breadcrumb}
+        parent={{ href: "/paket-wisata", label: "Semua paket" }}
+        tag={item.eyebrow}
+        title={item.title}
+        summary={item.summary}
+        photo={{
+          media: item.primaryImage,
+          name: item.title,
+          slug: item.slug,
+        }}
+      />
+      <FactCards
+        label={copy.facts}
+        facts={[
+          {
+            label: "Durasi",
+            value: `${item.durationValue} ${item.durationUnit}`,
+          },
+          {
+            label: "Harga",
+            value: formatRupiah(item.price),
+            note: item.priceNote,
+          },
+          { label: "Jenis", value: item.packageType },
+          Boolean(item.souvenir) && { label: "Suvenir", value: item.souvenir },
+        ]}
+      />
+      <Story eyebrow="Isi paket">
+        <StorySection id="tentang-paket" title="Tentang paket">
+          <p>{item.description}</p>
+        </StorySection>
+        {item.facilities.length > 0 && (
+          <StorySection id="fasilitas" title="Sudah termasuk">
+            <ul className={styles.ticks}>
+              {item.facilities.map((facility) => (
+                <li key={facility}>
+                  <Check aria-hidden="true" />
+                  {facility}
+                </li>
+              ))}
+            </ul>
+          </StorySection>
         )}
-      </section>
-      <section className="rounded-2xl bg-emerald-50 p-6">
-        <h2 className="font-serif text-2xl font-bold">
-          Pertanyaan paket wisata
-        </h2>
-        <div className="mt-5">
-          <OfficialContactCta
-            className="bg-emerald-900 text-white focus-visible:outline-emerald-700"
-            compact
-          />
-        </div>
-      </section>
-    </PublicDetailPage>
+        <StorySection id="urutan-destinasi" title="Urutan destinasi">
+          {item.itinerary.length > 0 ? (
+            <ol className={styles.stops}>
+              {item.itinerary.map((destination, index) => (
+                <li key={destination.id}>
+                  <p className={styles.hand} aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </p>
+                  <Link href={`/destinasi/${destination.slug}`}>
+                    {destination.name}
+                  </Link>
+                  {destination.notes && <p>{destination.notes}</p>}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p>Belum ada destinasi terbit yang dapat ditampilkan.</p>
+          )}
+        </StorySection>
+        <PhotoGallery
+          id="galeri-konten"
+          title="Galeri"
+          images={item.gallery}
+          primaryImageId={item.primaryImage?.id ?? null}
+        />
+      </Story>
+      <AskBand
+        dictionary={dictionary}
+        title="Ingin ikut paket ini? Tanya desa."
+      >
+        <OfficialContactCta guide compact />
+      </AskBand>
+    </article>
   );
 }

@@ -1,9 +1,9 @@
-import { buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 
 import type { PublicDictionary } from "@/lib/i18n/dictionaries";
 
 import { getPublicOfficialContacts } from "./data";
+import { pill } from "@/components/public/pill";
 
 type Props = Readonly<{
   guide?: boolean;
@@ -23,7 +23,7 @@ export async function OfficialContactCta({
     throw new Error("PUBLIC_OFFICIAL_CONTACT_UNAVAILABLE");
   }
   const classes = guide
-    ? buttonVariants({ size: "lg" })
+    ? pill("sage")
     : `inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 font-bold focus-visible:outline-3 focus-visible:outline-offset-3 ${className}`;
   if (result.kind === "error" || !result.primaryWhatsapp) {
     return (
@@ -72,7 +72,7 @@ export function EnglishOfficialContactCta({
       aria-label={copy.accessibleLabel}
       className={
         guide
-          ? buttonVariants({ size: "lg" })
+          ? pill("sage")
           : `inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2.5 font-bold focus-visible:outline-3 focus-visible:outline-offset-3 ${className}`
       }
     >

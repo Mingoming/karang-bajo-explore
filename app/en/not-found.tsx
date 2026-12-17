@@ -1,25 +1,37 @@
 import Link from "next/link";
 
-import { OfficialWhatsappFloating } from "@/features/official-contact/official-whatsapp-floating";
+import { PublicShell } from "@/components/public/public-shell";
+import { PublicStatePanel } from "@/components/public/public-state-panel";
+import { PUBLIC_ENGLISH_DESTINATIONS_PATH } from "@/config/public-routes";
 import { getEnglishPublicShellData } from "@/features/official-contact/public-shell-data";
 import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
+import { pill } from "@/components/public/pill";
 
 export default async function EnglishNotFound() {
   const copy = PUBLIC_DICTIONARIES.en.states;
 
   return (
-    <main className="application-state">
-      <div className="application-state__content">
-        <h1 className="application-state__title">{copy.notFoundTitle}</h1>
-        <p className="application-state__message">{copy.notFoundDescription}</p>
-        <Link className="application-state__action" href="/en">
+    <PublicShell
+      locale="en"
+      englishContactData={await getEnglishPublicShellData()}
+    >
+      <PublicStatePanel
+        state="empty"
+        code="404"
+        eyebrow={copy.notFoundEyebrow}
+        title={copy.notFoundTitle}
+        description={copy.notFoundDescription}
+      >
+        <Link href="/en" className={pill()}>
           {copy.notFoundAction}
         </Link>
-      </div>
-      <OfficialWhatsappFloating
-        locale="en"
-        englishContactData={await getEnglishPublicShellData()}
-      />
-    </main>
+        <Link
+          href={PUBLIC_ENGLISH_DESTINATIONS_PATH}
+          className={pill("outline")}
+        >
+          {PUBLIC_DICTIONARIES.en.home.explore.heroPrimary}
+        </Link>
+      </PublicStatePanel>
+    </PublicShell>
   );
 }

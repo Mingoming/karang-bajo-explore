@@ -1,19 +1,32 @@
+import { Check } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { buildPublicMetadata } from "@/features/seo/public-metadata";
 
-import { DestinationGallery } from "@/components/public/destination-gallery";
 import { DestinationLocationSummary } from "@/components/public/destination-location-summary";
 import { DestinationMap } from "@/components/public/destination-map";
-import { DestinationPhoto } from "@/components/public/destination-photo";
-import styles from "@/components/public/guide.module.css";
+import styles from "@/components/public/explore.module.css";
+import {
+  AskBand,
+  DetailHero,
+  FactCards,
+  ItemCard,
+  MoreItems,
+  PhotoGallery,
+  Story,
+  StorySection,
+} from "@/components/public/page-parts";
 import { OfficialContactCta } from "@/features/official-contact/official-contact-cta";
 import {
   getPublishedDestinationBySlug,
   getPublishedDestinationMetadata,
+  getPublishedDestinations,
 } from "@/features/public-destinations/data";
 import { formatDestinationPrice } from "@/features/public-destinations/model";
+import { buildPublicMetadata } from "@/features/seo/public-metadata";
+import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
+
+const dictionary = PUBLIC_DICTIONARIES.id;
+const copy = dictionary.pages;
 
 type DestinationDetailPageProps = {
   params: Promise<{ slug: string }>;
@@ -44,7 +57,10 @@ export default async function DestinationDetailPage({
   params,
 }: DestinationDetailPageProps) {
   const { slug } = await params;
-  const result = await getPublishedDestinationBySlug(slug);
+  const [result, list] = await Promise.all([
+    getPublishedDestinationBySlug(slug),
+    getPublishedDestinations(),
+  ]);
   if (result.kind === "not-found") notFound();
   if (result.kind !== "ready") {
     throw new Error("PUBLIC_DESTINATION_DETAIL_UNAVAILABLE");
@@ -53,97 +69,74 @@ export default async function DestinationDetailPage({
   const { destination } = result;
   const price = formatDestinationPrice(destination.entranceFee);
 
-  const image = destination.primaryImage;
   return (
-    <article className={styles.guide}>
-      <header className={styles.title}>
-        <p className={styles.trail}>
-          <Link href="/destinasi">Destinasi</Link>
-          <span aria-hidden="true">/</span>
-          <span>{destination.categoryName}</span>
-        </p>
-        <h1>{destination.name}</h1>
-      </header>
-      <div className={styles.split}>
-        {image?.signedUrl && (
-          <DestinationPhoto
-            photo={image}
-            name={destination.name}
-            slug={destination.slug}
-            sizes="(max-width: 1023px) 100vw, 61vw"
-            priority
-          />
-        )}
-        <div className={styles.info}>
-          <h2>Info kunjungan</h2>
-          <dl>
-            <div>
-              <dt>Lokasi</dt>
-              <dd>Desa Karang Bajo, Bayan, Lombok Utara</dd>
-            </div>
-            <div>
-              <dt>Biaya masuk</dt>
-              {price ? (
-                <dd>{price}</dd>
-              ) : (
-                !destination.priceNote && (
-                  <dd>Informasi biaya belum tersedia.</dd>
-                )
-              )}
-              {destination.priceNote && <dd>{destination.priceNote}</dd>}
-            </div>
-            {destination.openingHours && (
-              <div>
-                <dt>Jam kunjungan</dt>
-                <dd>{destination.openingHours}</dd>
-              </div>
-            )}
-          </dl>
-          <DestinationLocationSummary destination={destination} />
-        </div>
-      </div>
-      <div className={`${styles.wrap} ${styles.story}`}>
-        {destination.summary.trim() !== destination.description.trim() && (
-          <p className={styles.lede}>{destination.summary}</p>
-        )}
-        <section aria-labelledby="tentang-destinasi">
-          <h2 id="tentang-destinasi">Tentang destinasi</h2>
+    <article className={styles.page}>
+      <DetailHero
+        breadcrumbLabel={copy.breadcrumb}
+        parent={{ href: "/destinasi", label: "Semua destinasi" }}
+        tag={destination.categoryName}
+        title={destination.name}
+        summary={destination.summary}
+        photo={{
+          media: destination.primaryImage,
+          name: destination.name,
+          slug: destination.slug,
+        }}
+      />
+      <FactCards
+        label={copy.facts}
+        facts={[
+          { label: "Lokasi", value: "Desa Karang Bajo, Bayan, Lombok Utara" },
+          {
+            label: "Biaya masuk",
+            value:
+              price ??
+              destination.priceNote ??
+              "Informasi biaya belum tersedia.",
+            note: price ? destination.priceNote : null,
+          },
+          Boolean(destination.openingHours) && {
+            label: "Jam kunjungan",
+            value: destination.openingHours,
+          },
+          Boolean(destination.contactName || destination.contactPhone) && {
+            label: "Kontak",
+            value: [destination.contactName, destination.contactPhone]
+              .filter(Boolean)
+              .join("\n"),
+          },
+        ]}
+      >
+        <DestinationLocationSummary destination={destination} />
+      </FactCards>
+      <Story eyebrow={destination.categoryName}>
+        <StorySection id="tentang-destinasi" title="Tentang destinasi">
           <p>{destination.description}</p>
-        </section>
-
-        {destination.history ? (
-          <section aria-labelledby="sejarah-destinasi">
-            <h2 id="sejarah-destinasi">Sejarah</h2>
+        </StorySection>
+        {destination.history && (
+          <StorySection id="sejarah-destinasi" title="Sejarah">
             <p>{destination.history}</p>
-          </section>
-        ) : null}
-
-        {destination.facilities.length > 0 ? (
-          <section aria-labelledby="fasilitas-destinasi">
-            <h2 id="fasilitas-destinasi">Fasilitas</h2>
-            <ul>
+          </StorySection>
+        )}
+        {destination.facilities.length > 0 && (
+          <StorySection id="fasilitas-destinasi" title="Fasilitas">
+            <ul className={styles.ticks}>
               {destination.facilities.map((facility) => (
-                <li key={facility}>{facility}</li>
+                <li key={facility}>
+                  <Check aria-hidden="true" />
+                  {facility}
+                </li>
               ))}
             </ul>
-          </section>
-        ) : null}
-
-        <DestinationGallery
+          </StorySection>
+        )}
+        <PhotoGallery
+          id="galeri-destinasi"
+          title="Galeri"
           images={destination.gallery}
           primaryImageId={destination.primaryImage?.id ?? null}
         />
-        {(destination.contactName || destination.contactPhone) && (
-          <section>
-            <h2>Kontak</h2>
-            <p>
-              {[destination.contactName, destination.contactPhone]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-          </section>
-        )}
-      </div>
+      </Story>
       <DestinationMap
         destination={destination}
         locale="id"
@@ -151,13 +144,35 @@ export default async function DestinationDetailPage({
         heading="Lokasi"
         description="Titik di peta menunjukkan letak tempat ini."
       />
-
-      <section className={styles.questions}>
-        <div className={styles.wrap}>
-          <h2>Ada pertanyaan tentang kunjungan?</h2>
-          <OfficialContactCta guide compact />
-        </div>
-      </section>
+      {list.kind === "ready" && (
+        <MoreItems
+          dictionary={dictionary}
+          action="Semua destinasi"
+          href="/destinasi"
+        >
+          {list.destinations
+            .filter((other) => other.slug !== destination.slug)
+            .slice(0, 4)
+            .map((other) => (
+              <ItemCard
+                key={other.id}
+                href={`/destinasi/${encodeURIComponent(other.slug)}`}
+                image={other.primaryImage}
+                slug={other.slug}
+                status={other.categoryName}
+                meta={formatDestinationPrice(other.entranceFee)}
+                title={other.name}
+                text={other.summary}
+              />
+            ))}
+        </MoreItems>
+      )}
+      <AskBand
+        dictionary={dictionary}
+        title="Ada pertanyaan tentang kunjungan?"
+      >
+        <OfficialContactCta guide compact />
+      </AskBand>
     </article>
   );
 }

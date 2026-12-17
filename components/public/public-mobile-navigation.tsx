@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { Equal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -21,6 +21,7 @@ import {
 import type { PublicDictionary } from "@/lib/i18n/dictionaries";
 import type { PublicLocale } from "@/lib/i18n/locale";
 
+import styles from "./explore.module.css";
 import { publicFonts } from "./public-fonts";
 
 export function PublicMobileNavigation({
@@ -44,8 +45,8 @@ export function PublicMobileNavigation({
                     : undefined
                 }
                 className={cn(
-                  "flex min-h-11 items-center px-2 font-medium hover:bg-muted focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring aria-[current=page]:bg-straw",
-                  main && "min-h-12 font-heading text-2xl font-extrabold",
+                  "flex min-h-11 items-center px-2 font-medium hover:bg-muted focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring aria-[current=page]:text-ring",
+                  main && "min-h-12 font-heading text-[30px] leading-none",
                 )}
               >
                 {item.label}
@@ -63,17 +64,17 @@ export function PublicMobileNavigation({
           type="button"
           variant="ghost"
           size="icon"
-          className="lg:hidden"
+          className={styles.menu}
           aria-label={labels.open}
         >
-          <Menu aria-hidden="true" className="size-6" />
+          <Equal aria-hidden="true" className="size-6" />
         </Button>
       </SheetTrigger>
       <SheetContent
-        side="left"
+        side="top"
         showCloseButton={false}
         aria-describedby={undefined}
-        className={cn(publicFonts, "max-h-dvh gap-0 font-guide text-base")}
+        className={cn(publicFonts, "max-h-dvh gap-0 rounded-b-[28px] bg-card font-guide text-base")}
       >
         <SheetHeader className="flex-row items-center justify-between border-b border-border px-5 py-3">
           <SheetTitle>{labels.mobileTitle}</SheetTitle>

@@ -1,26 +1,41 @@
+import { Check } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { DestinationGallery } from "@/components/public/destination-gallery";
 import { DestinationLocationSummary } from "@/components/public/destination-location-summary";
 import { DestinationMap } from "@/components/public/destination-map";
-import { DestinationPhoto } from "@/components/public/destination-photo";
-import styles from "@/components/public/guide.module.css";
-import { PUBLIC_ENGLISH_TOURISM_MAP_PATH } from "@/config/public-routes";
+import styles from "@/components/public/explore.module.css";
+import {
+  AskBand,
+  DetailHero,
+  FactCards,
+  ItemCard,
+  MoreItems,
+  PhotoGallery,
+  Story,
+  StorySection,
+} from "@/components/public/page-parts";
 import { PublicShell } from "@/components/public/public-shell";
+import {
+  PUBLIC_ENGLISH_DESTINATIONS_PATH,
+  PUBLIC_ENGLISH_TOURISM_MAP_PATH,
+} from "@/config/public-routes";
 import { EnglishOfficialContactCta } from "@/features/official-contact/official-contact-cta";
 import { getEnglishPublicShellData } from "@/features/official-contact/public-shell-data";
+import {
+  getPublishedEnglishDestinationBySlug,
+  getPublishedEnglishDestinationMetadata,
+  getPublishedEnglishDestinations,
+} from "@/features/public-destinations/english-data";
 import {
   ENGLISH_DESTINATION_COPY,
   formatEnglishDestinationPrice,
 } from "@/features/public-destinations/english-model";
-import {
-  getPublishedEnglishDestinationBySlug,
-  getPublishedEnglishDestinationMetadata,
-} from "@/features/public-destinations/english-data";
 import { buildPublicMetadata } from "@/features/seo/public-metadata";
 import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
+
+const dictionary = PUBLIC_DICTIONARIES.en;
+const copy = dictionary.pages;
 
 type EnglishDestinationDetailPageProps = {
   params: Promise<{ slug: string }>;
@@ -60,7 +75,10 @@ export default async function EnglishDestinationDetailPage({
     throw new Error("PUBLIC_ENGLISH_DESTINATION_DETAIL_UNAVAILABLE");
   }
 
-  const contactResult = await getEnglishPublicShellData();
+  const [contactResult, list] = await Promise.all([
+    getEnglishPublicShellData(),
+    getPublishedEnglishDestinations(),
+  ]);
   const { destination } = result;
   const price = formatEnglishDestinationPrice(destination.entranceFee);
   const contactData =
@@ -68,136 +86,111 @@ export default async function EnglishDestinationDetailPage({
       ? contactResult.data
       : { whatsappHref: null, externalLinks: [] };
 
-  const image = destination.primaryImage;
   return (
     <PublicShell locale="en" englishContactData={contactResult}>
-      <article className={styles.guide}>
-        <header className={styles.title}>
-          <p className={styles.trail}>
-            <Link href="/en/destinations">
-              {ENGLISH_DESTINATION_COPY.detail.breadcrumb}
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span>{destination.categoryName}</span>
-          </p>
-          <h1>{destination.name}</h1>
-        </header>
-        <div className={styles.split}>
-          {image?.signedUrl && (
-            <DestinationPhoto
-              photo={image}
-              name={destination.name}
-              slug={destination.slug}
-              sizes="(max-width: 1023px) 100vw, 61vw"
-              priority
-            />
-          )}
-          <div className={styles.info}>
-            <h2>{ENGLISH_DESTINATION_COPY.detail.visitHeading}</h2>
-            <dl>
-              <div>
-                <dt>{ENGLISH_DESTINATION_COPY.detail.locationEyebrow}</dt>
-                <dd>{ENGLISH_DESTINATION_COPY.detail.address}</dd>
-              </div>
-              <div>
-                <dt>{ENGLISH_DESTINATION_COPY.detail.entranceFeeLabel}</dt>
-                {price ? (
-                  <dd>{price}</dd>
-                ) : (
-                  !destination.priceNote && (
-                    <dd>
-                      {ENGLISH_DESTINATION_COPY.detail.entranceFeeUnavailable}
-                    </dd>
-                  )
-                )}
-                {destination.priceNote && <dd>{destination.priceNote}</dd>}
-              </div>
-              {destination.openingHours && (
-                <div>
-                  <dt>{ENGLISH_DESTINATION_COPY.detail.hoursLabel}</dt>
-                  <dd>{destination.openingHours}</dd>
-                </div>
-              )}
-            </dl>
-            <DestinationLocationSummary
-              destination={destination}
-              copy={{
-                sectionId: "destination-location",
-                eyebrow: ENGLISH_DESTINATION_COPY.detail.locationEyebrow,
-                heading: ENGLISH_DESTINATION_COPY.detail.locationHeading,
-                description: (currentDestination) => (
-                  <>
-                    {ENGLISH_DESTINATION_COPY.detail.locationLatitudeLabel}{" "}
-                    {currentDestination.latitude},{" "}
-                    {ENGLISH_DESTINATION_COPY.detail.locationLongitudeLabel}{" "}
-                    {currentDestination.longitude}.{" "}
-                    {ENGLISH_DESTINATION_COPY.detail.locationDescription}
-                  </>
-                ),
-                mapHref: PUBLIC_ENGLISH_TOURISM_MAP_PATH,
-                mapLabel: ENGLISH_DESTINATION_COPY.detail.mapLabel,
-                googleMapsLabel:
-                  ENGLISH_DESTINATION_COPY.detail.googleMapsLabel,
-                googleMapsAccessibleLabel:
-                  ENGLISH_DESTINATION_COPY.detail.googleMapsAccessibleLabel,
-              }}
-            />
-          </div>
-        </div>
-        <div className={`${styles.wrap} ${styles.story}`}>
-          {destination.summary.trim() !== destination.description.trim() && (
-            <p className={styles.lede}>{destination.summary}</p>
-          )}
-          <section aria-labelledby="destination-about">
-            <h2 id="destination-about">
-              {ENGLISH_DESTINATION_COPY.detail.aboutHeading}
-            </h2>
-            <p>{destination.description}</p>
-          </section>
-
-          {destination.history ? (
-            <section aria-labelledby="destination-history">
-              <h2 id="destination-history">
-                {ENGLISH_DESTINATION_COPY.detail.historyHeading}
-              </h2>
-              <p>{destination.history}</p>
-            </section>
-          ) : null}
-
-          {destination.facilities.length > 0 ? (
-            <section aria-labelledby="destination-facilities">
-              <h2 id="destination-facilities">
-                {ENGLISH_DESTINATION_COPY.detail.facilitiesHeading}
-              </h2>
-              <ul>
-                {destination.facilities.map((facility) => (
-                  <li key={facility}>{facility}</li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-
-          <DestinationGallery
-            images={destination.gallery}
-            primaryImageId={destination.primaryImage?.id ?? null}
+      <article className={styles.page}>
+        <DetailHero
+          breadcrumbLabel={copy.breadcrumb}
+          parent={{
+            href: PUBLIC_ENGLISH_DESTINATIONS_PATH,
+            label: ENGLISH_DESTINATION_COPY.detail.breadcrumb,
+          }}
+          tag={destination.categoryName}
+          title={destination.name}
+          summary={destination.summary}
+          photo={{
+            media: destination.primaryImage,
+            name: destination.name,
+            slug: destination.slug,
+          }}
+        />
+        <FactCards
+          label={ENGLISH_DESTINATION_COPY.detail.visitHeading}
+          facts={[
+            {
+              label: ENGLISH_DESTINATION_COPY.detail.locationEyebrow,
+              value: ENGLISH_DESTINATION_COPY.detail.address,
+            },
+            {
+              label: ENGLISH_DESTINATION_COPY.detail.entranceFeeLabel,
+              value:
+                price ??
+                destination.priceNote ??
+                ENGLISH_DESTINATION_COPY.detail.entranceFeeUnavailable,
+              note: price ? destination.priceNote : null,
+            },
+            Boolean(destination.openingHours) && {
+              label: ENGLISH_DESTINATION_COPY.detail.hoursLabel,
+              value: destination.openingHours,
+            },
+            Boolean(destination.contactName || destination.contactPhone) && {
+              label: ENGLISH_DESTINATION_COPY.detail.contactLabel,
+              value: [destination.contactName, destination.contactPhone]
+                .filter(Boolean)
+                .join("\n"),
+            },
+          ]}
+        >
+          <DestinationLocationSummary
+            destination={destination}
             copy={{
-              sectionId: "destination-gallery",
-              heading: ENGLISH_DESTINATION_COPY.detail.galleryHeading,
-              primaryImageLabel:
-                ENGLISH_DESTINATION_COPY.detail.primaryImageLabel,
+              sectionId: "destination-location",
+              eyebrow: ENGLISH_DESTINATION_COPY.detail.locationEyebrow,
+              heading: ENGLISH_DESTINATION_COPY.detail.locationHeading,
+              description: (currentDestination) => (
+                <>
+                  {ENGLISH_DESTINATION_COPY.detail.locationLatitudeLabel}{" "}
+                  {currentDestination.latitude},{" "}
+                  {ENGLISH_DESTINATION_COPY.detail.locationLongitudeLabel}{" "}
+                  {currentDestination.longitude}.{" "}
+                  {ENGLISH_DESTINATION_COPY.detail.locationDescription}
+                </>
+              ),
+              mapHref: PUBLIC_ENGLISH_TOURISM_MAP_PATH,
+              mapLabel: ENGLISH_DESTINATION_COPY.detail.mapLabel,
+              googleMapsLabel: ENGLISH_DESTINATION_COPY.detail.googleMapsLabel,
+              googleMapsAccessibleLabel:
+                ENGLISH_DESTINATION_COPY.detail.googleMapsAccessibleLabel,
             }}
           />
-          {(destination.contactName || destination.contactPhone) && (
-            <section>
-              <h2>Contact</h2>
-              <p>
-                {[destination.contactName, destination.contactPhone]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            </section>
+        </FactCards>
+        <Story eyebrow={destination.categoryName}>
+          <StorySection
+            id="destination-about"
+            title={ENGLISH_DESTINATION_COPY.detail.aboutHeading}
+          >
+            <p>{destination.description}</p>
+          </StorySection>
+          {destination.history && (
+            <StorySection
+              id="destination-history"
+              title={ENGLISH_DESTINATION_COPY.detail.historyHeading}
+            >
+              <p>{destination.history}</p>
+            </StorySection>
           )}
-        </div>
+          {destination.facilities.length > 0 && (
+            <StorySection
+              id="destination-facilities"
+              title={ENGLISH_DESTINATION_COPY.detail.facilitiesHeading}
+            >
+              <ul className={styles.ticks}>
+                {destination.facilities.map((facility) => (
+                  <li key={facility}>
+                    <Check aria-hidden="true" />
+                    {facility}
+                  </li>
+                ))}
+              </ul>
+            </StorySection>
+          )}
+          <PhotoGallery
+            id="destination-gallery"
+            title={ENGLISH_DESTINATION_COPY.detail.galleryHeading}
+            images={destination.gallery}
+            primaryImageId={destination.primaryImage?.id ?? null}
+          />
+        </Story>
         <DestinationMap
           destination={destination}
           locale="en"
@@ -205,17 +198,40 @@ export default async function EnglishDestinationDetailPage({
           heading={ENGLISH_DESTINATION_COPY.detail.locationEyebrow}
           description={ENGLISH_DESTINATION_COPY.detail.mapDescription}
         />
-
-        <section className={styles.questions}>
-          <div className={styles.wrap}>
-            <h2>{ENGLISH_DESTINATION_COPY.detail.questionsHeading}</h2>
-            <EnglishOfficialContactCta
-              guide
-              whatsappHref={contactData.whatsappHref}
-              copy={PUBLIC_DICTIONARIES.en.home.contact}
-            />
-          </div>
-        </section>
+        {list.kind === "ready" && (
+          <MoreItems
+            dictionary={dictionary}
+            action={dictionary.home.explore.placesAction}
+            href={PUBLIC_ENGLISH_DESTINATIONS_PATH}
+          >
+            {list.destinations
+              .filter((other) => other.slug !== destination.slug)
+              .slice(0, 4)
+              .map((other) => (
+                <ItemCard
+                  key={other.id}
+                  href={`${PUBLIC_ENGLISH_DESTINATIONS_PATH}/${encodeURIComponent(other.slug)}`}
+                  image={other.primaryImage}
+                  slug={other.slug}
+                  status={other.categoryName}
+                  meta={formatEnglishDestinationPrice(other.entranceFee)}
+                  title={other.name}
+                  text={other.summary}
+                />
+              ))}
+          </MoreItems>
+        )}
+        <AskBand
+          dictionary={dictionary}
+          title={ENGLISH_DESTINATION_COPY.detail.questionsHeading}
+          description={ENGLISH_DESTINATION_COPY.detail.questionsDescription}
+        >
+          <EnglishOfficialContactCta
+            guide
+            whatsappHref={contactData.whatsappHref}
+            copy={dictionary.home.contact}
+          />
+        </AskBand>
       </article>
     </PublicShell>
   );

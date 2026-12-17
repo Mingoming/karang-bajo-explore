@@ -223,7 +223,7 @@ test("English loader reads only fail-closed Traditional House projections", () =
 test("English list route has localized empty state and no Indonesian fallback", () => {
   assert.match(listPage, /getPublishedEnglishTraditionalHouses/);
   assert.match(listPage, /<PublicShell locale="en"/);
-  assert.match(listPage, /EmptyContentState/);
+  assert.match(listPage, /houses\.length === 0 \? \(\s*<EmptyPanel/);
   assert.match(listPage, /ENGLISH_TRADITIONAL_HOUSE_COPY/);
   assert.match(listPage, /getPublicEnglishTraditionalHousePath/);
   assert.doesNotMatch(

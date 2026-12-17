@@ -1,30 +1,26 @@
-import Link from "next/link";
-import { DestinationPlaces } from "@/components/public/destination-places";
-import { GuideLinks } from "@/components/public/guide-links";
-import styles from "@/components/public/guide.module.css";
-import { PublicHero } from "@/components/public/public-hero";
+import { HomeBody } from "@/components/public/home-body";
 import { PublicShell } from "@/components/public/public-shell";
-import {
-  PUBLIC_ENGLISH_CULTURAL_EVENTS_PATH,
-  PUBLIC_ENGLISH_DESTINATIONS_PATH,
-  PUBLIC_ENGLISH_HOMESTAYS_PATH,
-  PUBLIC_ENGLISH_TOURISM_PACKAGES_PATH,
-  PUBLIC_ENGLISH_TRADITIONAL_HOUSES_PATH,
-  PUBLIC_ENGLISH_UMKMS_PATH,
-  PUBLIC_ENGLISH_VILLAGE_PROFILE_PATH,
-} from "@/config/public-routes";
-import { ExternalTourismLinksSection } from "@/features/official-contact/external-tourism-links";
 import { EnglishOfficialContactCta } from "@/features/official-contact/official-contact-cta";
 import { getEnglishPublicShellData } from "@/features/official-contact/public-shell-data";
 import { getPublishedEnglishCulturalEvents } from "@/features/public-cultural-events/english-data";
+import {
+  ENGLISH_CULTURAL_EVENT_COPY,
+  formatEnglishCulturalEventSchedule,
+} from "@/features/public-cultural-events/english-model";
 import { getPublishedEnglishDestinations } from "@/features/public-destinations/english-data";
+import { formatEnglishDestinationPrice } from "@/features/public-destinations/english-model";
+import {
+  getEventStatus,
+  selectFeaturedEvent,
+} from "@/features/public-content/event-status";
 import { getPublishedEnglishHomestays } from "@/features/public-homestays/english-data";
+import { formatEnglishHomestayPrice } from "@/features/public-homestays/english-model";
+import { getPublishedEnglishTourismMapData } from "@/features/public-map/english-data";
 import { getPublishedEnglishTourismPackages } from "@/features/public-tourism-packages/english-data";
+import { formatEnglishTourismPackagePrice } from "@/features/public-tourism-packages/english-model";
 import { getPublishedEnglishTraditionalHouses } from "@/features/public-traditional-houses/english-data";
 import { getPublishedEnglishUmkms } from "@/features/public-umkms/english-data";
 import { getPublishedEnglishVillageProfile } from "@/features/public-village-profile/english-data";
-import { getPublishedEnglishTourismMapData } from "@/features/public-map/english-data";
-import { PublicMapEmbed } from "@/features/public-map/public-map-embed";
 import { buildPublicMetadata } from "@/features/seo/public-metadata";
 import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
 
@@ -102,116 +98,101 @@ export default async function EnglishHomePage() {
     "LOCAL_BUSINESSES",
   );
 
+  const categories = [
+    ...new Map(
+      destinations.map((item) => [item.categoryId, item.categoryName]),
+    ),
+  ].map(([id, name], index) => ({
+    id,
+    name,
+    slug: name.toLowerCase().replace(/\s+/g, "-"),
+    display_order: index,
+  }));
+  const event = selectFeaturedEvent(events);
+  const tourPackage = packages[0];
+
   return (
     <PublicShell locale="en" englishContactData={contactResult}>
-      <div className={styles.guide}>
-        <PublicHero
-          locale="en"
-          dictionary={dictionary}
-          destinations={destinations}
-        />
-        {profileResult.kind === "ready" && (
-          <section
-            className={`${styles.wrap} ${styles.profile}`}
-            id="english-village-profile"
-          >
-            <h2>{profileResult.profile.name}</h2>
-            <p>
-              {profileResult.profile.summary ??
-                profileResult.profile.description}
-            </p>
-            <Link href={PUBLIC_ENGLISH_VILLAGE_PROFILE_PATH}>
-              {dictionary.navigation.profile}
-            </Link>
-          </section>
-        )}
-        <DestinationPlaces
-          id="english-destinations"
-          href={PUBLIC_ENGLISH_DESTINATIONS_PATH}
-          copy={dictionary.home.places}
-          destinations={destinations}
-        />
-        {tourismMapResult.markers.length > 0 && (
-          <section id="english-tourism-map" className={styles.map}>
-            <div className={styles.mapText}>
-              <h2>{dictionary.home.map.title}</h2>
-              <p>{dictionary.home.map.description}</p>
-            </div>
-            <PublicMapEmbed markers={tourismMapResult.markers} locale="en" />
-          </section>
-        )}
-        <div className={`${styles.wrap} ${styles.index}`}>
-          <div id="english-culture">
-            <GuideLinks
-              id="english-traditional-houses"
-              title={dictionary.navigation.traditionalHouses}
-              href={PUBLIC_ENGLISH_TRADITIONAL_HOUSES_PATH}
-              items={houses.map((item) => ({
-                slug: item.slug,
-                title: item.name,
-              }))}
-            />
-            <GuideLinks
-              id="english-cultural-events"
-              title={dictionary.navigation.culturalEvents}
-              href={PUBLIC_ENGLISH_CULTURAL_EVENTS_PATH}
-              items={events.map((item) => ({
-                slug: item.slug,
-                title: item.title,
-              }))}
-            />
-          </div>
-          <GuideLinks
-            id="english-homestays"
-            title={dictionary.navigation.homestays}
-            href={PUBLIC_ENGLISH_HOMESTAYS_PATH}
-            items={homestays.map((item) => ({
-              slug: item.slug,
-              title: item.name,
-            }))}
-          />
-          <GuideLinks
-            id="english-tourism-packages"
-            title={dictionary.navigation.tourismPackages}
-            href={PUBLIC_ENGLISH_TOURISM_PACKAGES_PATH}
-            items={packages.map((item) => ({
-              slug: item.slug,
-              title: item.name,
-            }))}
-          />
-          <GuideLinks
-            id="english-local-businesses"
-            title={dictionary.navigation.umkm}
-            href={PUBLIC_ENGLISH_UMKMS_PATH}
-            items={businesses.map((item) => ({
-              slug: item.slug,
-              title: item.businessName,
-            }))}
-          />
-        </div>
-        <ExternalTourismLinksSection
-          links={
-            contactResult.kind === "ready"
-              ? contactResult.data.externalLinks
-              : []
+      <HomeBody
+        locale="en"
+        dictionary={dictionary}
+        destinations={destinations}
+        categories={categories}
+        categoryParam="category"
+        formatFee={formatEnglishDestinationPrice}
+        profile={
+          profileResult.kind === "ready"
+            ? // The opening sentence is enough here; the profile page has the rest.
+              (
+                profileResult.profile.summary ??
+                profileResult.profile.description
+              ).split(/(?<=\.)\s/)[0]
+            : null
+        }
+        houses={houses.map((item) => ({
+          slug: item.slug,
+          title: item.name,
+          summary: item.summary ?? item.description,
+          image: item.primaryImage,
+        }))}
+        event={
+          event && {
+            slug: event.slug,
+            title: event.title,
+            summary: event.summary ?? event.description,
+            image: event.primaryImage,
+            status: getEventStatus(event),
+            date:
+              formatEnglishCulturalEventSchedule(event.startAt, true) ??
+              ENGLISH_CULTURAL_EVENT_COPY.list.scheduleUnavailable,
+            start:
+              formatEnglishCulturalEventSchedule(event.startAt, event.allDay) ??
+              ENGLISH_CULTURAL_EVENT_COPY.list.scheduleUnavailable,
+            end: formatEnglishCulturalEventSchedule(event.endAt, event.allDay),
+            place: event.locationName,
           }
-          copy={dictionary.home.externalTourism}
-        />
-        <section id="contact" className={styles.questions}>
-          <div className={styles.wrap}>
-            <h2>{dictionary.home.contact.title}</h2>
-            <EnglishOfficialContactCta
-              guide
-              whatsappHref={
-                contactResult.kind === "ready"
-                  ? contactResult.data.whatsappHref
-                  : null
+        }
+        stays={homestays.map((item) => ({
+          slug: item.slug,
+          title: item.name,
+          summary: item.description,
+          image: item.primaryImage,
+          price: formatEnglishHomestayPrice(item.pricePerNight),
+        }))}
+        tourPackage={
+          tourPackage
+            ? {
+                slug: tourPackage.slug,
+                title: tourPackage.name,
+                summary: tourPackage.summary ?? tourPackage.description,
+                image: tourPackage.primaryImage,
+                duration: `${tourPackage.durationValue} ${tourPackage.durationUnit}`,
+                chips: [
+                  formatEnglishTourismPackagePrice(tourPackage.price),
+                  ...tourPackage.includedFacilities,
+                ].slice(0, 3),
               }
-              copy={dictionary.home.contact}
-            />
-          </div>
-        </section>
-      </div>
+            : null
+        }
+        businesses={businesses.map((item) => ({
+          slug: item.slug,
+          title: item.businessName,
+          summary: item.description,
+          image: item.primaryImage,
+        }))}
+        markers={tourismMapResult.markers}
+        contact={
+          <EnglishOfficialContactCta
+            guide
+            whatsappHref={
+              contactResult.kind === "ready"
+                ? contactResult.data.whatsappHref
+                : null
+            }
+            copy={dictionary.home.contact}
+          />
+        }
+      />
     </PublicShell>
   );
 }

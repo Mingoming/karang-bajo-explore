@@ -349,13 +349,13 @@ test("English pages provide localized metadata and never use Indonesian fallback
 test("English destination pages reuse localized shared detail components", () => {
   const sources = `${listPage}\n${detailPage}\n${modelSource}`;
 
-  assert.match(listPage, /DestinationCard/);
+  assert.match(listPage, /<ItemCard/);
   assert.match(
     listPage,
     /href=\{`\$\{PUBLIC_ENGLISH_DESTINATIONS_PATH\}\/\$\{encodeURIComponent\(destination\.slug\)\}`\}/,
   );
-  assert.doesNotMatch(listPage, /hrefBase|copy=/);
-  assert.match(detailPage, /DestinationGallery/);
+  assert.doesNotMatch(listPage, /hrefBase|<ItemCard[^>]*copy=/);
+  assert.match(detailPage, /<PhotoGallery/);
   assert.match(detailPage, /DestinationLocationSummary/);
   assert.match(detailPage, /copy=\{\{/);
   for (const localizedCopy of [
@@ -368,7 +368,6 @@ test("English destination pages reuse localized shared detail components", () =>
     "googleMapsLabel",
     "googleMapsAccessibleLabel",
     "galleryHeading",
-    "primaryImageLabel",
   ]) {
     assert.match(
       detailPage,
@@ -388,10 +387,10 @@ test("English detail requires an eligible translated primary image", () => {
   );
   assert.match(
     detailPage,
-    /<DestinationPhoto\s+photo=\{image\}\s+name=\{destination\.name\}/,
+    /media: destination\.primaryImage,\s*name: destination\.name/,
   );
   assert.match(
-    read("components/public/destination-photo.tsx"),
+    read("components/public/photo-frame.tsx"),
     /photo\.altText\.trim\(\)\.length > 1 \? photo\.altText : name/,
   );
   assert.match(detailPage, /mapHref: PUBLIC_ENGLISH_TOURISM_MAP_PATH/);

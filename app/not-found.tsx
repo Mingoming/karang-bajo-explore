@@ -1,20 +1,26 @@
 import Link from "next/link";
 
-import { OfficialWhatsappFloating } from "@/features/official-contact/official-whatsapp-floating";
+import { PublicShell } from "@/components/public/public-shell";
+import { PublicStatePanel } from "@/components/public/public-state-panel";
+import { pill } from "@/components/public/pill";
 
 export default function NotFound() {
   return (
-    <main className="application-state">
-      <div className="application-state__content">
-        <h1 className="application-state__title">Halaman tidak ditemukan</h1>
-        <p className="application-state__message">
-          Halaman yang Anda cari tidak tersedia atau alamatnya tidak tepat.
-        </p>
-        <Link className="application-state__action" href="/">
+    <PublicShell locale="id">
+      <PublicStatePanel
+        state="empty"
+        code="404"
+        eyebrow="Tidak ditemukan"
+        title="Halaman tidak ditemukan"
+        description="Halaman yang Anda cari tidak tersedia atau alamatnya tidak tepat."
+      >
+        <Link href="/" className={pill()}>
           Kembali ke beranda
         </Link>
-      </div>
-      <OfficialWhatsappFloating locale="id" />
-    </main>
+        <Link href="/destinasi" className={pill("outline")}>
+          Lihat destinasi
+        </Link>
+      </PublicStatePanel>
+    </PublicShell>
   );
 }
