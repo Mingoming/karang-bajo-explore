@@ -18,7 +18,7 @@ export function PublicHeader({
   return (
     <header className={styles.header}>
       <div className={styles.bar}>
-        <PublicBrand locale={locale} label={dictionary.shell.homeAriaLabel} />
+        <PublicBrand locale={locale} />
         <div className={styles.links}>
           <PublicNavigationLinks locale={locale} dictionary={dictionary} />
         </div>

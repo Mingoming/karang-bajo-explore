@@ -256,11 +256,13 @@ test("shared header keeps a complete wordmark, desktop links and one language co
   assert.equal(header.match(/<LanguageSwitcher\b/g)?.length, 1);
   assert.doesNotMatch(mobileNavigation, /LanguageSwitcher/);
   const brand = read("components/public/public-brand.tsx");
-  assert.match(header, /<PublicBrand[\s\S]*?dictionary\.shell\.homeAriaLabel/);
-  assert.match(brand, />\s*Karang Bajo\s*<\/Link>/);
-  // The visible name is part of the accessible name in both languages.
-  for (const { shell: copy } of Object.values(PUBLIC_DICTIONARIES))
-    assert.match(copy.homeAriaLabel, /^Karang Bajo Explore/);
+  assert.match(header, /<PublicBrand locale=\{locale\} \/>/);
+  // The logo links home and gives the link its accessible name.
+  assert.match(brand, /href=\{getPublicRoute\("home", locale\)/);
+  assert.match(brand, /alt=\{SITE_CONFIG\.name\}/);
+  assert.doesNotMatch(brand, /aria-label/);
+  for (const [, path] of brand.matchAll(/"(\/images\/logo\/[^"]+)"/g))
+    assert.match(read(`public${path}`), /^<svg /);
   assert.doesNotMatch(header + brand, /truncate|1600px/);
   // Exactly one of the two menus shows at any width.
   assert.match(header, /styles\.links[\s\S]*<PublicNavigationLinks/);

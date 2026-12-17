@@ -200,18 +200,12 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  min-width: 0;
   min-height: 44px;
-  font-family: var(--font-dm-serif), Georgia, serif;
-  font-size: 25px;
-  letter-spacing: -0.01em;
-  line-height: 1;
-  white-space: nowrap;
 }
 .brand img {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  width: 187px;
+  height: auto;
 }
 .links {
   display: none;
@@ -251,8 +245,10 @@
 }
 .tools {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 12px;
+  margin-left: 12px;
 }
 .tools > .pill {
   display: none;
@@ -909,7 +905,6 @@ a.sign:hover .serif {
 }
 .footer .brand {
   margin-block: -4px;
-  color: var(--sand);
 }
 .footer .hand {
   margin-top: 18px;
@@ -1082,6 +1077,9 @@ a.sign:hover .serif {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     height: 83px;
+  }
+  .brand img {
+    width: 210px;
   }
   .links {
     display: block;

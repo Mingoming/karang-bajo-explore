@@ -60,10 +60,7 @@ export async function PublicFooter({
       <div className={styles.wrap}>
         <div className={styles.columns}>
           <div>
-            <PublicBrand
-              locale={locale}
-              label={dictionary.shell.homeAriaLabel}
-            />
+            <PublicBrand locale={locale} onDark />
             <p>{dictionary.footer.description}</p>
             <p className={styles.hand}>{copy.footerNote}</p>
             {links.length > 0 && (

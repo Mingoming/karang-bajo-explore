@@ -3,7 +3,6 @@ import type { PublicLocale } from "./locale.ts";
 const idDictionary = {
   shell: {
     skipLink: "Lewati ke konten utama",
-    homeAriaLabel: "Karang Bajo Explore, beranda",
     villageLabel: "Desa Karang Bajo",
   },
   navigation: {
@@ -261,7 +260,6 @@ export type PublicDictionary = StringDictionary<typeof idDictionary>;
 const enDictionary = {
   shell: {
     skipLink: "Skip to main content",
-    homeAriaLabel: "Karang Bajo Explore, home",
     villageLabel: "Karang Bajo Village",
   },
   navigation: {

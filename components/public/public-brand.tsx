@@ -9,16 +9,22 @@ import styles from "./explore.module.css";
 
 export function PublicBrand({
   locale,
-  label,
-}: Readonly<{ locale: PublicLocale; label: string }>) {
+  onDark = false,
+}: Readonly<{ locale: PublicLocale; onDark?: boolean }>) {
   return (
     <Link
       href={getPublicRoute("home", locale) ?? "/"}
-      aria-label={label}
       className={styles.brand}
     >
-      <Image src={SITE_CONFIG.temporaryLogoPath} alt="" width={36} height={36} />
-      Karang Bajo
+      <Image
+        src={
+          onDark ? "/images/logo/lorong-terang.svg" : "/images/logo/lorong.svg"
+        }
+        alt={SITE_CONFIG.name}
+        width={218}
+        height={48}
+        loading={onDark ? "lazy" : "eager"}
+      />
     </Link>
   );
 }
