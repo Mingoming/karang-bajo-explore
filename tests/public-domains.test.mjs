@@ -122,7 +122,9 @@ test("homepage integrates all six published collections", () => {
     assert.match(homepage, new RegExp(functionName));
   }
   assert.match(homepage, /Promise\.all/);
-  assert.equal((homepage.match(/getPublished\w+\(3\)/g) ?? []).length, 4);
+  // Three at most of each; the lists shared with the map are cut on the page.
+  assert.match(homepage, /getPublishedPackages\(3\)/);
+  assert.equal((homepage.match(/\.slice\(\s*0,\s*3,?\s*\)/g) ?? []).length, 4);
   // Events come oldest first, so a limit would hide the next one.
   assert.match(homepage, /getPublishedCulturalEvents\(\)/);
   assert.match(homepage, /selectFeaturedEvent\(items\)/);

@@ -93,9 +93,9 @@ export default async function HomePage() {
     getPublishedVillageProfile(),
     getPublishedDestinations(),
     getPublishedPackages(3),
-    getPublishedHomestays(3),
-    getPublishedUmkms(3),
-    getPublishedTraditionalHouses(3),
+    getPublishedHomestays(),
+    getPublishedUmkms(),
+    getPublishedTraditionalHouses(),
     getPublishedCulturalEvents(),
     getPublishedPublicMapData(),
   ]);
@@ -110,9 +110,12 @@ export default async function HomePage() {
   }
 
   const packageItems = requirePublicItems(packages, "PACKAGES");
-  const homestayItems = requirePublicItems(homestays, "HOMESTAYS");
-  const umkmItems = requirePublicItems(umkms, "UMKMS");
-  const houseItems = requirePublicItems(houses, "TRADITIONAL_HOUSES");
+  const homestayItems = requirePublicItems(homestays, "HOMESTAYS").slice(0, 3);
+  const umkmItems = requirePublicItems(umkms, "UMKMS").slice(0, 3);
+  const houseItems = requirePublicItems(houses, "TRADITIONAL_HOUSES").slice(
+    0,
+    3,
+  );
   const eventItems = requirePublicItems(events, "CULTURAL_EVENTS");
 
   return (

@@ -142,6 +142,8 @@ test("the photo route serves published photos in fixed sizes only", () => {
   const sign = route.indexOf("signPublishedMedia(supabase");
   const download = route.indexOf("fetch(photo.signedUrl");
   assert.ok(guard > 0 && query > guard && sign > query && download > sign);
+  // A failed resize must not hand out the original file, which may hold GPS.
+  assert.doesNotMatch(route, /Location|status: 302/);
   assert.match(route, /isValidMediaUuid\(id\)/);
   assert.match(
     route,
