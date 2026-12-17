@@ -38,6 +38,7 @@ export async function GET(
 
   const { publishedView, parentForeignKey } =
     PUBLIC_MEDIA_ENTITY_CONFIG[entity];
+  const started = performance.now();
   const supabase = await createClient();
   // The published view decides; the visitor never supplies a storage path.
   const { data } = await supabase
@@ -50,6 +51,7 @@ export async function GET(
     .overrideTypes<Record<string, unknown> | null, { merge: false }>();
   if (!data) return notFound();
 
+  const checked = performance.now();
   const [photo] = await signPublishedMedia(supabase, [
     {
       id: data.id,
@@ -66,21 +68,33 @@ export async function GET(
   if (!photo) return notFound();
 
   try {
+    const signed = performance.now();
     const original = await fetch(photo.signedUrl, { cache: "no-store" });
     if (!original.ok) return notFound();
-    const body = await sharp(await original.arrayBuffer())
+    const input = await original.arrayBuffer();
+    const downloaded = performance.now();
+    const body = await sharp(input)
       .rotate()
       .resize({ width, withoutEnlargement: true })
       .webp({ quality: 75 })
       .toBuffer();
+    const timing = {
+      check: checked - started,
+      sign: signed - checked,
+      download: downloaded - signed,
+      resize: performance.now() - downloaded,
+    };
     return new Response(new Uint8Array(body), {
-      headers: { "Content-Type": "image/webp", "Cache-Control": CACHE_CONTROL },
+      headers: {
+        "Content-Type": "image/webp",
+        "Cache-Control": CACHE_CONTROL,
+        "Server-Timing": Object.entries(timing)
+          .map(([step, ms]) => `${step};dur=${Math.round(ms)}`)
+          .join(", "),
+      },
     });
   } catch {
-    // A heavier photo is better than none.
-    return new Response(null, {
-      status: 302,
-      headers: { Location: photo.signedUrl, "Cache-Control": "no-store" },
-    });
+    // Never fall back to the original file: it may still carry GPS data.
+    return notFound();
   }
 }

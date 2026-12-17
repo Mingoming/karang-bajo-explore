@@ -471,3 +471,30 @@ test("map shell provides category controls and a textual alternative", () => {
   assert.match(copy, /Lihat detail/);
   assert.match(shell, /visibleItems\.length/);
 });
+
+test("the map loads near the viewport and keeps its space until then", () => {
+  assert.match(embed, /new IntersectionObserver\(/);
+  assert.match(embed, /observer\.disconnect\(\)/);
+  assert.match(embed, /near \? \(\s*<PublicMapLeaflet/);
+  assert.match(embed, /loading: \(\) => <MapFrame \/>/);
+});
+
+test("the homepage and its map share one read of each published list", () => {
+  const domains = readFileSync("features/public-domains/data.ts", "utf8");
+  const destinations = readFileSync(
+    "features/public-destinations/data.ts",
+    "utf8",
+  );
+  const home = readFileSync("app/(public)/page.tsx", "utf8");
+  assert.match(destinations, /getPublishedDestinations = cache\(/);
+  for (const name of ["Homestays", "Umkms", "TraditionalHouses"]) {
+    assert.match(domains, new RegExp(`getPublished${name} = cache\\(`));
+    // A limit would make a second, separate read.
+    assert.match(home, new RegExp(`getPublished${name}\\(\\)`));
+  }
+});
+
+test("functions run in the same region as the database", () => {
+  const { regions } = JSON.parse(readFileSync("vercel.json", "utf8"));
+  assert.deepEqual(regions, ["sin1"]);
+});

@@ -302,19 +302,41 @@ test("the photo route returns a sideways phone photo upright and without its GPS
         "features/public-media/photo-widths.ts",
       ),
       "@/features/public-media/server": dataModule(
-        `export const signPublishedMedia = async (_, rows) => rows.map((row) => ({ ...row, signedUrl: "https://signed.invalid/photo" }));`,
+        `export const signPublishedMedia = async (_, rows) => globalThis.photoTest.sign(rows);`,
       ),
       "@/lib/supabase/server": dataModule(
-        `const query = { from: () => query, select: () => query, eq: () => query, maybeSingle: () => query, overrideTypes: async () => ({ data: ${JSON.stringify(row)} }) };
+        `const query = { from: () => query, select: () => query, eq: () => query, maybeSingle: () => query, overrideTypes: async () => ({ data: globalThis.photoTest.row }) };
          export const createClient = async () => query;`,
       ),
     })
   );
-  t.mock.method(globalThis, "fetch", async () => new Response(original));
+  const signed = [];
+  const photoTest = {
+    row,
+    sign: (rows) => {
+      signed.push(...rows.map((photo) => [photo.bucket, photo.storagePath]));
+      return rows.map((photo) => ({
+        ...photo,
+        signedUrl: "https://signed.invalid/photo",
+      }));
+    },
+    fetch: () => new Response(original),
+  };
+  globalThis.photoTest = photoTest;
+  t.after(() => delete globalThis.photoTest);
+  t.mock.method(globalThis, "fetch", async () => globalThis.photoTest.fetch());
+  const request = () =>
+    GET(
+      new Request(`http://localhost/api/photo/homestay/${imageId}?v=x&w=384`),
+      { params: Promise.resolve({ entity: "homestay", id: imageId }) },
+    );
 
-  const response = await GET(
-    new Request(`http://localhost/api/photo/homestay/${imageId}?v=x&w=384`),
-    { params: Promise.resolve({ entity: "homestay", id: imageId }) },
+  const response = await request();
+  assert.deepEqual(signed, [[PUBLIC_MEDIA_BUCKET, row.storage_path]]);
+  // Timings help find a slow step; they must not name the file.
+  assert.match(
+    response.headers.get("Server-Timing"),
+    /^check;dur=\d+, sign;dur=\d+, download;dur=\d+, resize;dur=\d+$/,
   );
   assert.equal(response.status, 200);
   const body = Buffer.from(await response.arrayBuffer());
@@ -337,6 +359,21 @@ test("the photo route returns a sideways phone photo upright and without its GPS
     const [bottomRed, bottomBlue] = pixel(x, 470);
     assert.ok(topRed > 200 && topBlue < 60, "red belongs at the top");
     assert.ok(bottomBlue > 200 && bottomRed < 60, "blue belongs below");
+  }
+
+  // Withdrawn, refused by signing, refused by Storage, or unreadable:
+  // never cached, never redirected to the original file.
+  for (const change of [
+    { row: null },
+    { sign: () => [] },
+    { fetch: () => new Response(null, { status: 400 }) },
+    { fetch: () => new Response("bukan foto") },
+  ]) {
+    globalThis.photoTest = { ...photoTest, ...change };
+    const refused = await request();
+    assert.equal(refused.status, 404);
+    assert.equal(refused.headers.get("Cache-Control"), "no-store");
+    assert.equal(refused.headers.get("Location"), null);
   }
 });
 

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cache } from "react";
 
 import { createClient } from "@/lib/supabase/server";
 import { signPublishedMedia } from "@/features/public-media/server";
@@ -167,7 +168,7 @@ async function enrichDestinations(
   );
 }
 
-export async function getPublishedDestinations(
+async function loadPublishedDestinations(
   limit?: number,
 ): Promise<PublicDestinationListResult> {
   const supabase = await createClient();
@@ -203,6 +204,8 @@ export async function getPublishedDestinations(
     ? { kind: "error" }
     : { kind: "ready", destinations, categories };
 }
+
+export const getPublishedDestinations = cache(loadPublishedDestinations);
 
 export async function getPublishedDestinationBySlug(
   slug: string,

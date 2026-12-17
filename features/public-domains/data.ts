@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { cache } from "react";
+
 import { createClient } from "@/lib/supabase/server";
 import { loadPublishedMedia } from "@/features/public-content/server";
 import {
@@ -401,20 +403,23 @@ export async function getPublishedPackage(
 }
 export const getPublishedPackageMetadata = (slug: string) =>
   metadata(CONFIGS.packages, "name", "summary", slug);
-export const getPublishedHomestays = (limit?: number) =>
-  list<PublicHomestay>(CONFIGS.homestays, mapHomestay, limit);
+export const getPublishedHomestays = cache(() =>
+  list<PublicHomestay>(CONFIGS.homestays, mapHomestay),
+);
 export const getPublishedHomestay = (slug: string) =>
   detail<PublicHomestay>(CONFIGS.homestays, mapHomestay, slug);
 export const getPublishedHomestayMetadata = (slug: string) =>
   metadata(CONFIGS.homestays, "name", "description", slug);
-export const getPublishedUmkms = (limit?: number) =>
-  list<PublicUmkm>(CONFIGS.umkms, mapUmkm, limit);
+export const getPublishedUmkms = cache(() =>
+  list<PublicUmkm>(CONFIGS.umkms, mapUmkm),
+);
 export const getPublishedUmkm = (slug: string) =>
   detail<PublicUmkm>(CONFIGS.umkms, mapUmkm, slug);
 export const getPublishedUmkmMetadata = (slug: string) =>
   metadata(CONFIGS.umkms, "business_name", "description", slug);
-export const getPublishedTraditionalHouses = (limit?: number) =>
-  list<PublicTraditionalHouse>(CONFIGS.houses, mapHouse, limit);
+export const getPublishedTraditionalHouses = cache(() =>
+  list<PublicTraditionalHouse>(CONFIGS.houses, mapHouse),
+);
 export const getPublishedTraditionalHouse = (slug: string) =>
   detail<PublicTraditionalHouse>(CONFIGS.houses, mapHouse, slug);
 export const getPublishedTraditionalHouseMetadata = (slug: string) =>
