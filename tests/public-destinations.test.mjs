@@ -124,9 +124,10 @@ test("signed destination images bypass optimizer caching beyond their TTL", () =
   assert.match(destinationImage, /<Image\b[\s\S]*?loader=/);
   assert.match(destinationImage, /getPublicPhotoWidth\(width\)/);
   assert.doesNotMatch(destinationImage, /_next\/image|signedUrl/);
+  assert.match(photoFrame, /src=\{photo \? getPhotoUrl\(photo\) : null\}/);
   assert.match(
     photoFrame,
-    /src=\{\s*photo \? `\/api\/photo\/\$\{photo\.entityType\}\/\$\{photo\.id\}` : null\s*\}/,
+    /`\/api\/photo\/\$\{entityType\}\/\$\{id\}\?v=\$\{version\}`/,
   );
   // Both caches together may not outlive the signed URL they replace.
   const route = read("app/api/photo/[entity]/[id]/route.ts");

@@ -69,6 +69,7 @@ export async function GET(
     const original = await fetch(photo.signedUrl, { cache: "no-store" });
     if (!original.ok) return notFound();
     const body = await sharp(await original.arrayBuffer())
+      .rotate()
       .resize({ width, withoutEnlargement: true })
       .webp({ quality: 75 })
       .toBuffer();

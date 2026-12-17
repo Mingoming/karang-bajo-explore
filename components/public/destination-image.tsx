@@ -26,7 +26,7 @@ export function DestinationImage({
           // Sized by the photo route; the Next.js optimizer would cache longer
           // than a photo may stay public.
           loader={({ src: path, width }) =>
-            `${path}?w=${getPublicPhotoWidth(width)}`
+            `${path}&w=${getPublicPhotoWidth(width)}`
           }
           src={src}
           alt={alt}

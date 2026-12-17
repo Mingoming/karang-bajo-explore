@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import type { SignedPublicMedia } from "@/features/public-media/model";
 
 import { AfterLead } from "./after-lead";
@@ -11,6 +13,18 @@ const FOCUS: Readonly<Record<string, string>> = {
   "sungai-lokok-bajo": "50% 46%",
   cihuy: "50% 100%",
 };
+
+/**
+ * Replacing a photo keeps its id but stores a new file, so the version changes
+ * the URL. It is a hash because the storage path stays private.
+ */
+function getPhotoUrl({ entityType, id, storagePath }: SignedPublicMedia) {
+  const version = createHash("sha256")
+    .update(storagePath)
+    .digest("hex")
+    .slice(0, 12);
+  return `/api/photo/${entityType}/${id}?v=${version}`;
+}
 
 /** Fills its positioned parent. Use name="" when the photo is only a backdrop. */
 export function PhotoFrame({
@@ -29,7 +43,7 @@ export function PhotoFrame({
   const alt = photo && photo.altText.trim().length > 1 ? photo.altText : name;
   const image = (
     <DestinationImage
-      src={photo ? `/api/photo/${photo.entityType}/${photo.id}` : null}
+      src={photo ? getPhotoUrl(photo) : null}
       alt={name && alt}
       sizes={sizes}
       highPriority={priority}

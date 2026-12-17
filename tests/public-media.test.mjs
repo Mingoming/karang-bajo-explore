@@ -219,3 +219,187 @@ test("replacement objects remain trusted when their UUID differs from the media 
   assert.notEqual(replaced.id, replacementObjectId);
   assert.equal(isTrustedPublicMediaReference(replaced), true);
 });
+
+/** Loads a source file with some imports swapped for module URLs. */
+async function loadSource(path, modules) {
+  const { default: ts } = await import("typescript");
+  const { outputText } = ts.transpileModule(readFileSync(path, "utf8"), {
+    compilerOptions: {
+      jsx: ts.JsxEmit.ReactJSX,
+      module: ts.ModuleKind.ESNext,
+      target: ts.ScriptTarget.ES2022,
+    },
+  });
+  return dataModule(
+    outputText.replace(/from "([^"]+)"/g, (line, name) =>
+      name in modules ? `from "${modules[name]}"` : line,
+    ),
+  );
+}
+const dataModule = (source) =>
+  `data:text/javascript,${encodeURIComponent(source)}`;
+const fileModule = (path) => new URL(`../${path}`, import.meta.url).href;
+
+test("the photo route returns a sideways phone photo upright and without its GPS data", async (t) => {
+  const { default: sharp } = await import("sharp");
+  // Stored on its side: red is on the left until EXIF orientation 6 is applied.
+  const original = await sharp({
+    create: { width: 800, height: 600, channels: 3, background: "#0000ff" },
+  })
+    .composite([
+      {
+        input: {
+          create: {
+            width: 400,
+            height: 600,
+            channels: 3,
+            background: "#ff0000",
+          },
+        },
+        left: 0,
+        top: 0,
+      },
+    ])
+    .jpeg()
+    .withExif({
+      IFD0: { Model: "Uji" },
+      IFD3: {
+        GPSLatitudeRef: "S",
+        GPSLatitude: "8/1 15/1 0/1",
+        GPSLongitudeRef: "E",
+        GPSLongitude: "116/1 25/1 0/1",
+      },
+    })
+    .withMetadata({ orientation: 6 })
+    .toBuffer();
+  const before = await sharp(original).metadata();
+  assert.equal(before.orientation, 6);
+  // Tag 0x8825 in IFD0 points to the GPS block.
+  const gpsTag = [Buffer.from([0x88, 0x25]), Buffer.from([0x25, 0x88])];
+  assert.ok(
+    gpsTag.some((tag) => before.exif.includes(tag)),
+    "fixture must contain GPS data",
+  );
+
+  const row = {
+    id: imageId,
+    homestay_id: parentId,
+    storage_bucket: PUBLIC_MEDIA_BUCKET,
+    storage_path: `homestay/${parentId}/${imageId}.jpg`,
+    alt_text: "Foto uji",
+    caption: null,
+    display_order: 0,
+    is_primary: true,
+  };
+  const { GET } = await import(
+    await loadSource("app/api/photo/[entity]/[id]/route.ts", {
+      sharp: import.meta.resolve("sharp"),
+      "@/features/media/model": fileModule("features/media/model.ts"),
+      "@/features/public-media/model": fileModule(
+        "features/public-media/model.ts",
+      ),
+      "@/features/public-media/photo-widths": fileModule(
+        "features/public-media/photo-widths.ts",
+      ),
+      "@/features/public-media/server": dataModule(
+        `export const signPublishedMedia = async (_, rows) => rows.map((row) => ({ ...row, signedUrl: "https://signed.invalid/photo" }));`,
+      ),
+      "@/lib/supabase/server": dataModule(
+        `const query = { from: () => query, select: () => query, eq: () => query, maybeSingle: () => query, overrideTypes: async () => ({ data: ${JSON.stringify(row)} }) };
+         export const createClient = async () => query;`,
+      ),
+    })
+  );
+  t.mock.method(globalThis, "fetch", async () => new Response(original));
+
+  const response = await GET(
+    new Request(`http://localhost/api/photo/homestay/${imageId}?v=x&w=384`),
+    { params: Promise.resolve({ entity: "homestay", id: imageId }) },
+  );
+  assert.equal(response.status, 200);
+  const body = Buffer.from(await response.arrayBuffer());
+  const after = await sharp(body).metadata();
+  assert.deepEqual([after.width, after.height], [384, 512]);
+  assert.equal(after.orientation, undefined);
+  assert.equal(after.exif, undefined);
+  assert.equal(after.xmp, undefined);
+
+  const { data, info } = await sharp(body)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const pixel = (x, y) => {
+    const start = (y * info.width + x) * info.channels;
+    return [data[start], data[start + 2]];
+  };
+  for (const x of [20, 360]) {
+    const [topRed, topBlue] = pixel(x, 40);
+    const [bottomRed, bottomBlue] = pixel(x, 470);
+    assert.ok(topRed > 200 && topBlue < 60, "red belongs at the top");
+    assert.ok(bottomBlue > 200 && bottomRed < 60, "blue belongs below");
+  }
+});
+
+test("a replaced photo gets a new URL that does not reveal its storage path", async () => {
+  const react = {
+    react: import.meta.resolve("react"),
+    "react/jsx-runtime": import.meta.resolve("react/jsx-runtime"),
+  };
+  const { PhotoFrame } = await import(
+    await loadSource("components/public/photo-frame.tsx", {
+      ...react,
+      "./after-lead": dataModule(
+        `export const AfterLead = ({ children }) => children;`,
+      ),
+      "./explore.module.css": dataModule(`export default {};`),
+      "./destination-image": await loadSource(
+        "components/public/destination-image.tsx",
+        {
+          ...react,
+          "next/image": dataModule(
+            `import { jsx } from "${react["react/jsx-runtime"]}"; export default ({ loader, src }) => jsx("img", { src: loader({ src, width: 640 }) });`,
+          ),
+          "@/features/public-media/photo-widths": fileModule(
+            "features/public-media/photo-widths.ts",
+          ),
+        },
+      ),
+    })
+  );
+  const { createElement } = await import("react");
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const photoUrl = (overrides) => {
+    const html = renderToStaticMarkup(
+      createElement(PhotoFrame, {
+        photo: reference("homestay", overrides),
+        name: "Foto uji",
+        slug: "uji",
+        sizes: "100vw",
+      }),
+    );
+    const src = html.match(/ src="([^"]+)"/)[1].replaceAll("&amp;", "&");
+    return new URL(src, "http://localhost");
+  };
+
+  const original = photoUrl();
+  const replaced = photoUrl({
+    storagePath: `homestay/${parentId}/${replacementObjectId}.webp`,
+  });
+  assert.equal(original.pathname, `/api/photo/homestay/${imageId}`);
+  assert.equal(replaced.pathname, original.pathname);
+  assert.equal(original.searchParams.get("w"), "640");
+  assert.match(original.searchParams.get("v"), /^[0-9a-f]{12}$/);
+  assert.notEqual(
+    replaced.searchParams.get("v"),
+    original.searchParams.get("v"),
+  );
+  // Editing the text or the order keeps the URL, and with it the cached photo.
+  assert.equal(
+    photoUrl({ altText: "Teks baru", displayOrder: 3 }).href,
+    original.href,
+  );
+  assert.doesNotMatch(
+    replaced.href,
+    new RegExp(`${parentId}|${replacementObjectId}|30000000|webp`),
+  );
+});
