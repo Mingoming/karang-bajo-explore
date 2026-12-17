@@ -5,7 +5,7 @@ import test from "node:test";
 const read = (path) => readFileSync(path, "utf8");
 const detailPage = read("app/en/destinations/[slug]/page.tsx");
 const loaderSource = read("features/public-destinations/english-data.ts");
-const gallerySource = read("components/public/destination-gallery.tsx");
+const partsSource = read("components/public/page-parts.tsx");
 const locationSource = read(
   "components/public/destination-location-summary.tsx",
 );
@@ -37,10 +37,15 @@ test("English detail has no Indonesian fallback or direct translation-table acce
 });
 
 test("shared destination presentation components expose their current contract", () => {
-  assert.match(gallerySource, /copy = INDONESIAN_DESTINATION_GALLERY_COPY/);
-  assert.match(gallerySource, /copy\?: DestinationGalleryCopy/);
+  // Shared parts carry no wording of their own, so nothing can fall back to
+  // Indonesian on an English page.
+  assert.doesNotMatch(partsSource, /Galeri|Lokasi|Lihat detail|Gambar utama/);
+  assert.match(partsSource, /export function PhotoGallery\(\{\s*id,\s*title,/);
   assert.match(locationSource, /copy\?: DestinationLocationSummaryCopy/);
-  assert.match(detailPage, /<DestinationGallery[\s\S]*copy=\{\{/);
+  assert.match(
+    detailPage,
+    /<PhotoGallery[\s\S]*?title=\{ENGLISH_DESTINATION_COPY\.detail\.galleryHeading\}/,
+  );
   assert.match(detailPage, /<DestinationLocationSummary[\s\S]*copy=\{\{/);
   for (const englishCopy of [
     "locationEyebrow",
@@ -52,7 +57,6 @@ test("shared destination presentation components expose their current contract",
     "googleMapsLabel",
     "googleMapsAccessibleLabel",
     "galleryHeading",
-    "primaryImageLabel",
   ]) {
     assert.match(
       detailPage,

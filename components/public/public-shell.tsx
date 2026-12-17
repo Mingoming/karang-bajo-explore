@@ -22,10 +22,10 @@ export function PublicShell({
   const mainContentId = locale === "id" ? "konten-utama" : "main-content";
 
   return (
-    <div className={`${publicFonts} flex min-h-screen min-w-0 flex-col overflow-x-clip bg-stone-50 text-slate-950`}>
+    <div className={`${publicFonts} flex min-h-screen min-w-0 flex-col overflow-x-clip bg-card text-card-foreground`}>
       <a
         href={`#${mainContentId}`}
-        className="sr-only z-50 rounded-md bg-emerald-950 px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+        className="sr-only z-50 rounded-md bg-primary px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
       >
         {dictionary.shell.skipLink}
       </a>

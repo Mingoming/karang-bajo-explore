@@ -1,9 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { PublicContainer } from "@/components/public/public-container";
+import { AccentText } from "@/components/public/accent-text";
+import styles from "@/components/public/explore.module.css";
+import {
+  AskBand,
+  FactCards,
+  MapsLink,
+  PageHero,
+  Story,
+  StorySection,
+} from "@/components/public/page-parts";
 import { PublicShell } from "@/components/public/public-shell";
+import { EnglishOfficialContactCta } from "@/features/official-contact/official-contact-cta";
 import { getEnglishPublicShellData } from "@/features/official-contact/public-shell-data";
+import { getPublishedEnglishDestinations } from "@/features/public-destinations/english-data";
 import {
   getPublishedEnglishVillageProfile,
   getPublishedEnglishVillageProfileMetadata,
@@ -11,9 +22,11 @@ import {
 import { getPublicEnglishVillageProfileTextSections } from "@/features/public-village-profile/english-model";
 import { buildPublicMetadata } from "@/features/seo/public-metadata";
 import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
+import { cn } from "@/lib/utils";
 
 const dictionary = PUBLIC_DICTIONARIES.en;
 const copy = dictionary.villageProfile;
+const pages = dictionary.pages;
 
 export async function generateMetadata(): Promise<Metadata> {
   const profile = await getPublishedEnglishVillageProfileMetadata();
@@ -34,26 +47,6 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-function TextSection({
-  title,
-  content,
-}: Readonly<{
-  title: string;
-  content: string;
-}>) {
-  return (
-    <section className="border-t border-emerald-950/10 pt-10">
-      <h2 className="font-serif text-3xl font-bold tracking-tight text-slate-950">
-        {title}
-      </h2>
-
-      <div className="mt-5 whitespace-pre-line text-base leading-8 text-slate-700">
-        {content}
-      </div>
-    </section>
-  );
-}
-
 export default async function EnglishVillageProfilePage() {
   const result = await getPublishedEnglishVillageProfile();
 
@@ -63,7 +56,15 @@ export default async function EnglishVillageProfilePage() {
     throw new Error("PUBLIC_ENGLISH_VILLAGE_PROFILE_UNAVAILABLE");
   }
 
-  const contactResult = await getEnglishPublicShellData();
+  // The profile has no photo of its own; a missing one only drops the picture.
+  const [contactResult, places] = await Promise.all([
+    getEnglishPublicShellData(),
+    getPublishedEnglishDestinations(),
+  ]);
+  const photo =
+    places.kind === "ready"
+      ? places.destinations.find((item) => item.primaryImage)
+      : undefined;
   const { profile } = result;
 
   const hasCoordinates =
@@ -83,59 +84,75 @@ export default async function EnglishVillageProfilePage() {
 
   return (
     <PublicShell locale="en" englishContactData={contactResult}>
-      <div className="py-14 sm:py-20">
-        <PublicContainer>
-          <div className="mx-auto max-w-4xl">
-            <p className="text-sm font-bold tracking-[0.16em] text-emerald-800 uppercase">
-              {copy.eyebrow}
-            </p>
-
-            <h1 className="mt-3 font-serif text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl">
-              {profile.name}
-            </h1>
-
-            {profile.summary ? (
-              <p className="mt-6 text-xl leading-8 text-slate-600">
-                {profile.summary}
-              </p>
-            ) : null}
-
-            <div className="mt-10 whitespace-pre-line text-lg leading-9 text-slate-700">
-              {profile.description}
+      <div className={styles.page}>
+        <PageHero
+          eyebrow={copy.eyebrow}
+          title={profile.name}
+          lead={profile.summary ?? profile.description}
+          photo={
+            photo && {
+              media: photo.primaryImage,
+              name: photo.name,
+              slug: photo.slug,
+            }
+          }
+        />
+        {profile.summary && (
+          <section className={cn(styles.wrap, styles.about)}>
+            <div>
+              <p className={styles.eyebrow}>{pages.profile.about}</p>
+              <h2 className={styles.title}>
+                <AccentText>{pages.profile.title}</AccentText>
+              </h2>
             </div>
-
-            <div className="mt-14 space-y-12">
-              {textSections.map((section) => (
-                <TextSection key={section.title} {...section} />
-              ))}
-
-              {profile.address || mapHref ? (
-                <section className="border-t border-emerald-950/10 pt-10">
-                  <h2 className="font-serif text-3xl font-bold tracking-tight text-slate-950">
-                    {copy.locationHeading}
-                  </h2>
-
-                  {profile.address ? (
-                    <p className="mt-5 whitespace-pre-line leading-8 text-slate-700">
-                      {profile.address}
-                    </p>
-                  ) : null}
-
-                  {mapHref ? (
-                    <a
-                      href={mapHref}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-6 inline-flex min-h-11 items-center rounded-full bg-emerald-900 px-5 py-2.5 font-bold text-white hover:bg-emerald-800 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-emerald-700"
-                    >
-                      {copy.openMap}
-                    </a>
-                  ) : null}
-                </section>
-              ) : null}
-            </div>
-          </div>
-        </PublicContainer>
+            <p className={styles.lead}>{profile.description}</p>
+          </section>
+        )}
+        {textSections.length > 0 && (
+          <Story eyebrow={pages.profile.sections}>
+            {textSections.map((section) => (
+              <StorySection
+                key={section.title}
+                id={`profile-${section.title.toLowerCase()}`}
+                title={section.title}
+              >
+                <p>{section.content}</p>
+              </StorySection>
+            ))}
+          </Story>
+        )}
+        {(profile.address || mapHref) && (
+          <FactCards
+            label={copy.locationHeading}
+            facts={[
+              Boolean(profile.address) && {
+                label: copy.locationHeading,
+                value: profile.address,
+              },
+            ]}
+          >
+            {mapHref && (
+              <div className={styles.factActions}>
+                <MapsLink
+                  href={mapHref}
+                  label={copy.openMap}
+                  newTab={pages.newTab}
+                />
+              </div>
+            )}
+          </FactCards>
+        )}
+        <AskBand dictionary={dictionary}>
+          <EnglishOfficialContactCta
+            guide
+            whatsappHref={
+              contactResult.kind === "ready"
+                ? contactResult.data.whatsappHref
+                : null
+            }
+            copy={dictionary.home.contact}
+          />
+        </AskBand>
       </div>
     </PublicShell>
   );

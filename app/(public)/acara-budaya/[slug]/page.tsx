@@ -1,13 +1,30 @@
 import type { Metadata } from "next";
-import { buildPublicMetadata } from "@/features/seo/public-metadata";
 import { notFound } from "next/navigation";
-import { PublicDetailPage } from "@/components/public/public-detail-page";
+
+import styles from "@/components/public/explore.module.css";
+import {
+  AskBand,
+  DetailHero,
+  FactCards,
+  formatCoordinates,
+  MapsLink,
+  PhotoGallery,
+  Story,
+  StorySection,
+} from "@/components/public/page-parts";
 import { OfficialContactCta } from "@/features/official-contact/official-contact-cta";
 import {
   formatPublicEventSchedule,
   getPublishedCulturalEvent,
   getPublishedCulturalEventMetadata,
 } from "@/features/public-domains/data";
+import { getEventStatus } from "@/features/public-content/event-status";
+import { buildPublicMetadata } from "@/features/seo/public-metadata";
+import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
+
+const dictionary = PUBLIC_DICTIONARIES.id;
+const copy = dictionary.pages;
+
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
@@ -32,75 +49,80 @@ export default async function Page({ params }: Props) {
   if (result.kind === "not-found") notFound();
   if (result.kind === "error") throw new Error("PUBLIC_EVENT_UNAVAILABLE");
   const item = result.item;
+  const status = getEventStatus(item);
+
   return (
-    <PublicDetailPage
-      item={item}
-      backHref="/acara-budaya"
-      backLabel="Semua acara"
-    >
-      <section>
-        <h2 className="font-serif text-3xl font-bold">Tentang acara</h2>
-        <p className="mt-4 whitespace-pre-line leading-8 text-slate-700">
-          {item.description}
-        </p>
-      </section>
-      <section>
-        <h2 className="font-serif text-3xl font-bold">Jadwal dan lokasi</h2>
-        <p className="mt-4 font-bold">
-          Mulai: {formatPublicEventSchedule(item.startAt, item.allDay)}
-        </p>
-        {item.endAt ? (
-          <p className="mt-2">
-            Selesai: {formatPublicEventSchedule(item.endAt, item.allDay)}
-          </p>
-        ) : null}
-        {item.locationName ? <p className="mt-4">{item.locationName}</p> : null}
-        {item.address ? (
-          <p className="mt-1 text-slate-600">{item.address}</p>
-        ) : null}
-        {item.latitude !== null ? (
-          <p className="mt-2 text-slate-600">
-            Latitude {item.latitude}, longitude {item.longitude}
-          </p>
-        ) : null}
-        {item.googleMapsUrl ? (
-          <a
-            href={item.googleMapsUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-4 inline-block font-bold text-emerald-800 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-emerald-700"
-          >
-            Buka lokasi acara di Google Maps
-          </a>
-        ) : null}
-      </section>
-      {item.visitorInformation || item.organizer || item.contactPhone ? (
-        <section>
-          <h2 className="font-serif text-3xl font-bold">
-            Informasi pengunjung
-          </h2>
-          {item.visitorInformation ? (
-            <p className="mt-4 whitespace-pre-line">
-              {item.visitorInformation}
-            </p>
-          ) : null}
-          {item.organizer ? (
-            <p className="mt-4">Penyelenggara: {item.organizer}</p>
-          ) : null}
-          {item.contactPhone ? (
-            <p className="mt-2">Kontak: {item.contactPhone}</p>
-          ) : null}
-        </section>
-      ) : null}
-      <section className="rounded-2xl bg-emerald-50 p-6">
-        <h2 className="font-serif text-2xl font-bold">Pertanyaan acara</h2>
-        <div className="mt-5">
-          <OfficialContactCta
-            className="bg-emerald-900 text-white focus-visible:outline-emerald-700"
-            compact
-          />
-        </div>
-      </section>
-    </PublicDetailPage>
+    <article className={styles.page}>
+      <DetailHero
+        breadcrumbLabel={copy.breadcrumb}
+        parent={{ href: "/acara-budaya", label: "Semua acara" }}
+        tag={status && dictionary.home.explore.eventStatus[status]}
+        title={item.title}
+        summary={item.summary}
+        photo={{
+          media: item.primaryImage,
+          name: item.title,
+          slug: item.slug,
+        }}
+      />
+      <FactCards
+        label={copy.facts}
+        facts={[
+          {
+            label: "Mulai",
+            value: formatPublicEventSchedule(item.startAt, item.allDay),
+            note: item.dateNote,
+          },
+          Boolean(item.endAt) && {
+            label: "Selesai",
+            value: formatPublicEventSchedule(item.endAt!, item.allDay),
+          },
+          Boolean(item.locationName || item.address) && {
+            label: "Tempat",
+            value: item.locationName ?? item.address,
+            note: item.locationName ? item.address : null,
+          },
+          item.latitude !== null &&
+            item.longitude !== null && {
+              label: copy.coordinates,
+              value: formatCoordinates(item.latitude, item.longitude),
+            },
+        ]}
+      >
+        {item.googleMapsUrl && (
+          <div className={styles.factActions}>
+            <MapsLink
+              href={item.googleMapsUrl}
+              label="Buka lokasi acara di Google Maps"
+              newTab={copy.newTab}
+            />
+          </div>
+        )}
+      </FactCards>
+      <Story eyebrow={item.eyebrow}>
+        <StorySection id="tentang-acara" title="Tentang acara">
+          <p>{item.description}</p>
+        </StorySection>
+        {(item.visitorInformation || item.organizer || item.contactPhone) && (
+          <StorySection id="informasi-pengunjung" title="Informasi pengunjung">
+            {item.visitorInformation && <p>{item.visitorInformation}</p>}
+            {item.organizer && <p>Penyelenggara: {item.organizer}</p>}
+            {item.contactPhone && <p>Kontak: {item.contactPhone}</p>}
+          </StorySection>
+        )}
+        <PhotoGallery
+          id="galeri-konten"
+          title="Galeri"
+          images={item.gallery}
+          primaryImageId={item.primaryImage?.id ?? null}
+        />
+      </Story>
+      <AskBand
+        dictionary={dictionary}
+        title="Ingin hadir? Tanya jadwalnya ke desa."
+      >
+        <OfficialContactCta guide compact />
+      </AskBand>
+    </article>
   );
 }

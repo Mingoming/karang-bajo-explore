@@ -44,22 +44,24 @@ test("robots allows public pages and blocks protected surfaces", () => {
 });
 
 test("homepage advertises the implemented tourism map", () => {
-  const profilePosition = homepage.indexOf('id="profil-desa"');
-  const mapPosition = homepage.indexOf('id="peta-wisata"');
-  const destinationsPosition = homepage.indexOf('id="destinasi"');
+  const home = readFileSync("components/public/home-body.tsx", "utf8");
+  const profilePosition = home.indexOf('id="profil-desa"');
+  const mapPosition = home.indexOf('id="peta-wisata"');
+  const destinationsPosition = home.indexOf('id="destinasi"');
 
   assert.ok(profilePosition >= 0);
   assert.ok(destinationsPosition > profilePosition);
   assert.ok(mapPosition > destinationsPosition);
   assert.match(homepage, /getPublishedPublicMapData\(\)/);
+  assert.match(homepage, /markers=\{tourismMap\.markers\}/);
   assert.match(
-    homepage,
-    /<PublicMapEmbed[\s\S]*markers=\{tourismMap\.markers\}[\s\S]*locale="id" \/>/,
+    home,
+    /<PublicMapEmbed markers=\{markers\} locale=\{locale\} \/>/,
   );
-  assert.doesNotMatch(homepage, /href="\/peta-wisata"|Buka peta wisata/);
+  assert.match(home, /href=\{route\("tourismMap"\)\}/);
 
-  assert.doesNotMatch(homepage, /Peta wisata belum tersedia/);
-  assert.doesNotMatch(homepage, /Peta interaktif tetap ditunda/);
+  assert.doesNotMatch(homepage + home, /Peta wisata belum tersedia/);
+  assert.doesNotMatch(homepage + home, /Peta interaktif tetap ditunda/);
 });
 
 test("SEO foundation does not invent a production origin", () => {

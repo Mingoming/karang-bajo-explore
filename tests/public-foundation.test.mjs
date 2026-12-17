@@ -10,6 +10,8 @@ import {
 } from "../config/public-navigation.ts";
 const read = (path) => readFileSync(path, "utf8");
 const page = read("app/(public)/page.tsx");
+const home = read("components/public/home-body.tsx");
+const styles = read("components/public/explore.module.css");
 const layout = read("app/(public)/layout.tsx");
 const shell = read("components/public/public-shell.tsx");
 const rootLayout = read("app/layout.tsx");
@@ -20,6 +22,7 @@ const mobileNavigation = read("components/public/public-mobile-navigation.tsx");
 const footer = read("components/public/public-footer.tsx");
 const publicSources = [
   page,
+  home,
   layout,
   shell,
   header,
@@ -60,48 +63,65 @@ test("public navigation exposes the approved foundation labels", () => {
 });
 
 test("homepage presentation has exactly one primary heading", () => {
-  const hero = read("components/public/public-hero.tsx");
-  assert.equal([page, hero].join("\n").match(/<h1\b/g)?.length, 1);
+  assert.equal([page, home].join("\n").match(/<h1\b/g)?.length, 1);
 });
 
-test("homepage uses a single destination action and only populated collections", () => {
-  assert.match(page, /<PublicHero[\s\S]*?locale="id"/);
-  for (const sectionId of [
-    "profil-desa",
-    "destinasi",
-    "paket-wisata",
-    "homestay",
-    "umkm",
-    "budaya",
-    "peta-wisata",
-  ]) {
-    assert.match(page, new RegExp(`id="${sectionId}"`));
-  }
-  const hero = read("components/public/public-hero.tsx");
-  assert.match(hero, /destinations\.length > 0/);
-  assert.match(hero, /getPublicRoute\("destinations", locale\)/);
-  assert.doesNotMatch(hero, /secondaryAction|blur-3xl/);
+test("homepage only links to and shows populated collections", () => {
+  assert.match(page, /<HomeBody[\s\S]*?locale="id"/);
+  // The hero offers the destination list only when there is one.
   assert.match(
-    read("components/public/guide-links.tsx"),
-    /if \(!items.length\) return null/,
+    home,
+    /\{destinations\.length > 0 && \(\s*<Link href=\{route\("destinations"\)\}/,
   );
-  assert.match(hero, /kampung-adat-karang-bajo/);
+  for (const [sectionId, condition] of [
+    ["profil-desa", "profile &&"],
+    ["destinasi", "places.length > 0 &&"],
+    ["acara-budaya", "event &&"],
+    ["rumah-adat", "houses.length > 0 &&"],
+    ["homestay", "stays.length > 0 &&"],
+    ["paket-wisata", "tourPackage &&"],
+    ["umkm", "businesses.length > 0 &&"],
+    ["peta-wisata", "markers.length > 0 &&"],
+  ]) {
+    const position = home.indexOf(`id="${sectionId}"`);
+    assert.ok(position > 0, sectionId);
+    assert.ok(
+      home.slice(position - 120, position).includes(`{${condition} (`),
+      `${sectionId} must be conditional`,
+    );
+  }
+  assert.doesNotMatch(home, /blur-3xl/);
+  assert.match(home, /kampung-adat-karang-bajo/);
 });
 
-test("homepage leads to destinations before the embedded map without a duplicate CTA", () => {
-  const profilePosition = page.indexOf('id="profil-desa"');
-  const mapPosition = page.indexOf('id="peta-wisata"');
-  const destinationsPosition = page.indexOf('id="destinasi"');
+test("homepage category links use the filter each destination list reads", () => {
+  for (const [file, list, param] of [
+    ["app/(public)/page.tsx", "app/(public)/destinasi/page.tsx", "kategori"],
+    ["app/en/page.tsx", "app/en/destinations/page.tsx", "category"],
+  ]) {
+    assert.match(read(file), new RegExp(`categoryParam="${param}"`));
+    assert.match(read(list), new RegExp(`query\\.${param}`));
+  }
+  assert.match(home, /\?\$\{categoryParam\}=\$\{encodeURIComponent/);
+});
+
+test("homepage leads to destinations before the embedded map", () => {
+  const profilePosition = home.indexOf('id="profil-desa"');
+  const mapPosition = home.indexOf('id="peta-wisata"');
+  const destinationsPosition = home.indexOf('id="destinasi"');
 
   assert.ok(profilePosition >= 0);
   assert.ok(destinationsPosition > profilePosition);
   assert.ok(mapPosition > destinationsPosition);
   assert.match(page, /getPublishedPublicMapData\(\)/);
+  assert.match(page, /markers=\{tourismMap\.markers\}/);
   assert.match(
-    page,
-    /<PublicMapEmbed[\s\S]*markers=\{tourismMap\.markers\}[\s\S]*locale="id" \/>/,
+    home,
+    /<PublicMapEmbed markers=\{markers\} locale=\{locale\} \/>/,
   );
-  assert.doesNotMatch(page, /href="\/peta-wisata"|Buka peta wisata/);
+  // Map links go through the route manifest, never a hard-coded path.
+  assert.match(home, /route\("tourismMap"\)/);
+  assert.doesNotMatch(home, /"\/peta-wisata"|"\/en\/tourism-map"/);
 });
 
 test("public presentation imports neither admin code nor service-role configuration", () => {
@@ -135,41 +155,66 @@ test("both menus keep every route once with the same priority destinations", () 
   const desktop = read("components/public/public-navigation-links.tsx");
   for (const menu of [desktop, mobileNavigation])
     assert.match(menu, /getGuideNavigation\(locale, dictionary\)/);
-  assert.match(desktop, /<NavigationMenuTrigger>/);
+  assert.match(desktop, /<NavigationMenuTrigger\b/);
+  // Both halves of the priority list are rendered, so no route is lost.
+  assert.match(desktop, /priority\.slice\(0, 1\)/);
+  assert.match(desktop, /priority\.slice\(1\)/);
   assert.match(desktop, /<NavigationMenuContent>/);
   assert.match(mobileNavigation, /<SheetClose asChild>/);
   assert.match(mobileNavigation, /labels\.closeButton/);
 });
 
 test("hero opens the destination list and map in the active language", () => {
-  const hero = read("components/public/public-hero.tsx");
-  assert.match(hero, /getPublicRoute\("destinations", locale\)/);
-  assert.match(hero, /getPublicRoute\("tourismMap", locale\)/);
-  assert.match(hero, /<Link href=\{destinationsHref\}>\{copy\.primaryAction\}/);
-  assert.match(hero, /<Link href=\{mapHref\}>\{copy\.mapAction\}/);
-  assert.equal(PUBLIC_DICTIONARIES.id.home.hero.mapAction, "Lihat peta");
-  assert.equal(PUBLIC_DICTIONARIES.en.home.hero.mapAction, "View map");
-  // Fees belong to the destination page, next to their notes.
-  assert.doesNotMatch(hero, /entranceFee|formatDestinationPrice/);
+  assert.match(
+    home,
+    /const route = \(key: PublicRouteKey\) => getPublicRoute\(key, locale\)/,
+  );
+  assert.match(
+    home,
+    /href=\{route\("destinations"\)\}[^>]*>\s*\{copy\.heroPrimary\}/,
+  );
+  assert.match(
+    home,
+    /href=\{route\("tourismMap"\)\}[^>]*>\s*\{copy\.heroSecondary\}/,
+  );
+  assert.equal(
+    PUBLIC_DICTIONARIES.id.home.explore.heroSecondary,
+    "Buka peta wisata",
+  );
+  assert.equal(
+    PUBLIC_DICTIONARIES.en.home.explore.heroSecondary,
+    "Open the tourism map",
+  );
+  // The hero fee comes from the admin and leads to the page with its notes.
+  assert.match(
+    home,
+    /leadFee && \(\s*<Link\s+href=\{detail\("destinations", lead\.slug\)\}/,
+  );
 });
 
 test("missing photos and fees have a fallback in both languages", () => {
+  const parts = read("components/public/page-parts.tsx");
+  assert.match(home, /\{lead && \(\s*<div className=\{styles\.heroPhoto\}>/);
+  assert.match(parts, /\{photo\.media && \(/);
   assert.match(
-    read("components/public/public-hero.tsx"),
-    /primaryImage\?\.signedUrl/,
+    read("components/public/photo-frame.tsx"),
+    /src=\{\s*photo \? [^\n]+ : null\s*\}/,
   );
   assert.match(
-    read("components/public/destination-places.tsx"),
-    /item\.primaryImage\?\.signedUrl && \(/,
+    read("components/public/destination-image.tsx"),
+    /\{src \? \([\s\S]*\) : \([\s\S]*Karang Bajo Explore/,
   );
   for (const [file, fallback] of [
     [
       "app/(public)/destinasi/[slug]/page.tsx",
-      /Informasi biaya belum tersedia/,
+      /price \?\?\s*destination\.priceNote \?\?\s*"Informasi biaya belum tersedia/,
     ],
-    ["app/en/destinations/[slug]/page.tsx", /entranceFeeUnavailable/],
+    [
+      "app/en/destinations/[slug]/page.tsx",
+      /price \?\?\s*destination\.priceNote \?\?[\s\S]{0,60}entranceFeeUnavailable/,
+    ],
   ]) {
-    assert.match(read(file), /image\?\.signedUrl && \(/);
+    assert.match(read(file), /media: destination\.primaryImage/);
     assert.match(read(file), fallback);
   }
 });
@@ -185,10 +230,23 @@ test("sample price and unlicensed photo labels stay out of the source", () => {
         );
 });
 
-test("guide actions and coordinates use shadcn primitives", () => {
+test("public actions and coordinates use shadcn primitives", () => {
   const location = read("components/public/destination-location-summary.tsx");
-  for (const source of [read("components/public/public-hero.tsx"), location])
-    assert.match(source, /<Button asChild size="lg"/);
+  assert.match(
+    read("components/public/pill.ts"),
+    /import \{ buttonVariants \} from "@\/components\/ui\/button"[\s\S]*buttonVariants\(\{\s*size: "lg"/,
+  );
+  for (const source of [home, location])
+    assert.match(source, /className=\{pill\(\)\}/);
+  // No page styles a button by hand around the shared primitive.
+  for (const folder of ["app", "components/public", "features"])
+    for (const file of readdirSync(folder, { recursive: true }))
+      if (String(file).endsWith(".tsx"))
+        assert.doesNotMatch(
+          read(`${folder}/${file}`),
+          /styles\.pill\b/,
+          String(file),
+        );
   assert.match(location, /<CollapsibleTrigger asChild>/);
   assert.match(location, /<CollapsibleContent>/);
   assert.doesNotMatch(location, /<details/);
@@ -197,10 +255,22 @@ test("guide actions and coordinates use shadcn primitives", () => {
 test("shared header keeps a complete wordmark, desktop links and one language control", () => {
   assert.equal(header.match(/<LanguageSwitcher\b/g)?.length, 1);
   assert.doesNotMatch(mobileNavigation, /LanguageSwitcher/);
-  assert.match(header, />\s*Karang Bajo Explore\s*<\/Link>/);
-  assert.doesNotMatch(header, /truncate|1600px/);
-  assert.match(header, /hidden lg:block[\s\S]*<PublicNavigationLinks/);
-  assert.match(mobileNavigation, /lg:hidden/);
+  const brand = read("components/public/public-brand.tsx");
+  assert.match(header, /<PublicBrand locale=\{locale\} \/>/);
+  // The logo links home and gives the link its accessible name.
+  assert.match(brand, /href=\{getPublicRoute\("home", locale\)/);
+  assert.match(brand, /alt=\{SITE_CONFIG\.name\}/);
+  assert.doesNotMatch(brand, /aria-label/);
+  for (const [, path] of brand.matchAll(/"(\/images\/logo\/[^"]+)"/g))
+    assert.match(read(`public${path}`), /^<svg /);
+  assert.doesNotMatch(header + brand, /truncate|1600px/);
+  // Exactly one of the two menus shows at any width.
+  assert.match(header, /styles\.links[\s\S]*<PublicNavigationLinks/);
+  assert.match(mobileNavigation, /className=\{styles\.menu\}/);
+  const [base, wide] = styles.split("@media (min-width: 1200px) {");
+  assert.match(base, /\.links \{\s*display: none;/);
+  assert.match(wide, /\.links \{\s*display: block;/);
+  assert.match(wide, /\.menu \{\s*display: none;/);
   assert.match(mobileNavigation, /<SheetTrigger asChild>/);
   assert.match(languageSwitcher, /aria-label=\{currentLabel\}/);
   assert.match(languageSwitcher, /aria-label=\{targetLabel\}/);
@@ -220,8 +290,28 @@ test("public shell reserves viewport space and footer copyright meets contrast",
   );
   assert.match(shell, /className="[^"]*\bmin-h-screen\b[^"]*\bflex-1\b/);
 
-  assert.match(footer, /pt-6\b[^"]*text-sm text-white\/70/);
-  assert.doesNotMatch(footer, /pt-6 text-sm text-slate-500/);
+  // Footer text: sand at 70% over the deep green has to reach 4.5:1.
+  const hex = (name) =>
+    styles
+      .match(new RegExp(`--${name}: #([0-9a-f]{6})`))[1]
+      .match(/../g)
+      .map((part) => Number.parseInt(part, 16));
+  const alpha = Number(
+    styles.match(/--faint: rgb\(244 239 228 \/ ([\d.]+)\)/)[1],
+  );
+  const luminance = (rgb) =>
+    rgb
+      .map((value) => value / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const deep = hex("deep");
+  const text = hex("sand").map((v, i) => v * alpha + deep[i] * (1 - alpha));
+  const contrast = (luminance(text) + 0.05) / (luminance(deep) + 0.05);
+  assert.ok(contrast >= 4.5, `footer contrast is ${contrast.toFixed(2)}`);
+  assert.match(
+    styles,
+    /\.footer \{[^}]*background: var\(--deep\);\s*color: var\(--faint\);/,
+  );
 });
 
 test("root layout declares the configured smooth scroll behavior", () => {
@@ -240,7 +330,7 @@ test("mobile navigation scrolls within the viewport above isolated Leaflet panes
 });
 
 test("homepage filters footer navigation against rendered collections in each locale", () => {
-  const css = read("components/public/guide.module.css");
+  const css = styles;
   assert.match(footer, /data-route=\{item.key\}/);
   for (const { key } of PUBLIC_NAVIGATION) {
     if (key !== "contact" && key !== "home")
@@ -284,6 +374,8 @@ test("WhatsApp shortcut respects the safe area on 404 pages too", () => {
     read("features/official-contact/official-whatsapp-floating.tsx"),
     /safe-area-inset-right[\s\S]*safe-area-inset-bottom/,
   );
+  // Both 404 pages sit in the shared shell, which renders the shortcut once.
+  assert.equal(shell.match(/<OfficialWhatsappFloating\b/g)?.length, 1);
   for (const page of ["app/not-found.tsx", "app/en/not-found.tsx"])
-    assert.match(read(page), /<OfficialWhatsappFloating/);
+    assert.match(read(page), /<PublicShell\s+locale=/);
 });

@@ -264,10 +264,13 @@ test("public footer preserves WhatsApp and safely falls back for absent or faile
   const footer = readFileSync("components/public/public-footer.tsx", "utf8");
   assert.match(
     footer,
-    /selectPublicFooterContactAction\(await getPublicOfficialContacts\(\)\)/,
+    /contacts = locale === "id" \? await getPublicOfficialContacts\(\) : null/,
   );
+  assert.match(footer, /selectPublicFooterContactAction\(contacts\)/);
   assert.match(footer, /contactAction\.kind === "whatsapp"/);
-  assert.match(footer, /href="\/kontak"/);
+  // The contact page stays reachable whatever the contact query returns.
+  assert.match(footer, /contactHref = getPublicRoute\("contact", locale\)/);
+  assert.match(footer, /\{contactHref && \(\s*<Link href=\{contactHref\}/);
   assert.match(footer, /target="_blank"/);
   assert.match(footer, /rel="noopener noreferrer"/);
   assert.doesNotMatch(
@@ -311,40 +314,48 @@ test("public shell provides an optional localized floating WhatsApp action from 
   }
 });
 
-test("homepage external tourism section is optional, secure, and follows the internal map", () => {
-  const section = readFileSync(
-    "features/official-contact/external-tourism-links.tsx",
-    "utf8",
-  );
+test("external tourism links are optional, secure, and follow the homepage map", () => {
+  const footer = readFileSync("components/public/public-footer.tsx", "utf8");
   const homepage = readFileSync("app/(public)/page.tsx", "utf8");
+  const home = readFileSync("components/public/home-body.tsx", "utf8");
+  const shell = readFileSync("components/public/public-shell.tsx", "utf8");
+  const start = footer.indexOf("links.length > 0 &&");
+  const section = footer.slice(start, footer.indexOf("</a>", start));
 
-  assert.match(section, /if \(links\.length === 0\) return null/);
-  assert.match(section, /if \(result\.kind === "error"\) return null/);
+  // A missing or failed contact query simply leaves the links out.
+  assert.ok(start >= 0);
+  assert.match(
+    footer,
+    /contacts\?\.kind === "ready"\s*\? selectExternalTourismLinks\(contacts\.contacts\)\s*: \[\]/,
+  );
+  assert.match(
+    footer,
+    /englishContactData\?\.kind === "ready"\s*\? englishContactData\.data\.externalLinks\s*: \[\]/,
+  );
   assert.match(section, /target="_blank"/);
   assert.match(section, /rel="noopener noreferrer"/);
-  assert.match(section, /aria-label={content\.accessibleLabel}/);
-  assert.match(section, /focus-visible:outline/);
-  assert.doesNotMatch(section, /from "next\/link"/);
-  assert.doesNotMatch(
+  assert.match(
     section,
+    /aria-label=\{\s*google\s*\? platforms\.googleMapsAccessible\s*: platforms\.tripadvisorAccessible/,
+  );
+  assert.doesNotMatch(
+    footer,
     /Apa Kata Pengunjung|Ulasan Pengunjung|Testimoni|rating|review count|ranking|★/i,
   );
   assert.doesNotMatch(
-    section,
+    footer,
     /tripadvisor\.(?:com|co\.id)|google\.(?:com|co\.id)\/maps|maps\.app\.goo\.gl/i,
   );
 
-  const mapPosition = homepage.indexOf('id="peta-wisata"');
-  const externalPosition = homepage.indexOf("<ExternalTourismLinks />");
-  const contactPosition = homepage.indexOf("<OfficialContactCta");
+  // Map, then the village contact, then the footer with the external links.
+  const mapPosition = home.indexOf('id="peta-wisata"');
+  const contactPosition = home.indexOf("{contact}");
   assert.ok(mapPosition >= 0);
-  assert.ok(externalPosition > mapPosition);
-  assert.ok(contactPosition > externalPosition);
+  assert.ok(contactPosition > mapPosition);
+  assert.ok(shell.indexOf("<PublicFooter") > shell.indexOf("{children}"));
   assert.match(homepage, /getPublishedPublicMapData\(\)/);
-  assert.match(homepage, /<PublicMapEmbed[\s\S]*locale="id" \/>/);
-  assert.doesNotMatch(homepage, /href="\/peta-wisata"|Buka peta wisata/);
   assert.match(homepage, /<OfficialContactCta[\s\S]*?fallbackOnError/);
-  assert.doesNotMatch(section, /supabase[\\/]migrations|\.sql["']/);
+  assert.doesNotMatch(footer, /supabase[\\/]migrations|\.sql["']/);
 });
 
 test("contact validation normalizes a typed payload and rejects unknown fields", () => {

@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
+import { PUBLIC_MEDIA_TTL_SECONDS } from "../features/public-media/model.ts";
+import {
+  getPublicPhotoWidth,
+  PUBLIC_PHOTO_WIDTHS,
+} from "../features/public-media/photo-widths.ts";
 import {
   orderPublishedDestinationImages,
   selectPrimaryDestinationImage,
@@ -17,11 +22,11 @@ const listPage = read("app/(public)/destinasi/page.tsx");
 const detailPage = read("app/(public)/destinasi/[slug]/page.tsx");
 const destinationImage = read("components/public/destination-image.tsx");
 const nextConfig = read("next.config.ts");
-const destinationCard = read("components/public/destination-card.tsx");
+const pageParts = read("components/public/page-parts.tsx");
+const photoFrame = read("components/public/photo-frame.tsx");
 const destinationLocationSummary = read(
   "components/public/destination-location-summary.tsx",
 );
-const destinationGallery = read("components/public/destination-gallery.tsx");
 
 const images = [
   {
@@ -116,7 +121,42 @@ test("primary image and gallery ordering are deterministic", () => {
 });
 
 test("signed destination images bypass optimizer caching beyond their TTL", () => {
-  assert.match(destinationImage, /<Image[\s\S]*?unoptimized/);
+  assert.match(destinationImage, /<Image\b[\s\S]*?loader=/);
+  assert.match(destinationImage, /getPublicPhotoWidth\(width\)/);
+  assert.doesNotMatch(destinationImage, /_next\/image|signedUrl/);
+  assert.match(photoFrame, /src=\{photo \? getPhotoUrl\(photo\) : null\}/);
+  assert.match(
+    photoFrame,
+    /`\/api\/photo\/\$\{entityType\}\/\$\{id\}\?v=\$\{version\}`/,
+  );
+  // Both caches together may not outlive the signed URL they replace.
+  const route = read("app/api/photo/[entity]/[id]/route.ts");
+  const [, browser, shared] = route.match(/max-age=(\d+), s-maxage=(\d+)/);
+  assert.ok(Number(browser) + Number(shared) <= PUBLIC_MEDIA_TTL_SECONDS);
+});
+
+test("the photo route serves published photos in fixed sizes only", () => {
+  const route = read("app/api/photo/[entity]/[id]/route.ts");
+  const guard = route.indexOf("isPublicMediaEntityType(entity)");
+  const query = route.indexOf(".from(publishedView)");
+  const sign = route.indexOf("signPublishedMedia(supabase");
+  const download = route.indexOf("fetch(photo.signedUrl");
+  assert.ok(guard > 0 && query > guard && sign > query && download > sign);
+  assert.match(route, /isValidMediaUuid\(id\)/);
+  assert.match(
+    route,
+    /PUBLIC_PHOTO_WIDTHS\.some\(\(allowed\) => allowed === width\)/,
+  );
+  // Only the size comes from the query string, never a path or a URL.
+  assert.equal(route.match(/searchParams\.get/g)?.length, 1);
+  assert.doesNotMatch(route, /SERVICE_ROLE|service.?role/i);
+
+  assert.equal(getPublicPhotoWidth(32), 384);
+  assert.equal(getPublicPhotoWidth(640), 640);
+  assert.equal(getPublicPhotoWidth(641), 750);
+  assert.equal(getPublicPhotoWidth(3840), 1920);
+  for (const width of PUBLIC_PHOTO_WIDTHS)
+    assert.equal(getPublicPhotoWidth(width), width);
 });
 
 test("Next Image host and path are narrow while signed token queries remain allowed", () => {
@@ -135,11 +175,14 @@ test("destination queries use the shared public Media signer", () => {
 });
 
 test("the entire destination card remains linked", () => {
-  assert.match(destinationCard, /return \(\s*<Link[\s\S]*?<article/);
-  assert.match(destinationCard, /<Link[\s\S]*?href=\{href\}/);
+  const card = pageParts.slice(
+    pageParts.indexOf("export function ItemCard"),
+    pageParts.indexOf("export function OfferCard"),
+  );
+  assert.match(card, /return \(\s*<Link\s+href=\{href\}[\s\S]*<\/Link>\s*\);/);
   assert.match(
     listPage,
-    /<DestinationCard[\s\S]*?href=\{`\/destinasi\/\$\{encodeURIComponent\(destination\.slug\)\}`\}/,
+    /<ItemCard[\s\S]*?href=\{`\/destinasi\/\$\{encodeURIComponent\(destination\.slug\)\}`\}/,
   );
 });
 
@@ -160,7 +203,7 @@ test("destination location summary links to the implemented tourism map", () => 
   ]) {
     assert.match(
       detail,
-      /destination\.priceNote[\s\S]*<DestinationLocationSummary[\s\S]*destination\.description[\s\S]*<DestinationGallery/,
+      /destination\.priceNote[\s\S]*<DestinationLocationSummary[\s\S]*destination\.description[\s\S]*<PhotoGallery/,
     );
   }
 
@@ -196,16 +239,20 @@ test("above-the-fold destination images receive explicit browser priority", () =
     /fetchPriority=\{highPriority \? "high" : "auto"\}/,
   );
 
-  assert.match(destinationCard, /priority=\{highPriority\}/);
-
-  assert.match(listPage, /destinations\.map\(\(destination, index\) =>/);
-  assert.match(listPage, /highPriority=\{index === 0\}/);
-
-  assert.match(detailPage, /<DestinationPhoto/);
+  // The opening photo is eager; every other photo waits for it.
+  assert.match(photoFrame, /highPriority=\{priority\}/);
   assert.match(
-    read("components/public/destination-photo.tsx"),
-    /<DestinationImage[\s\S]*?highPriority/,
+    photoFrame,
+    /priority \? image : <AfterLead>\{image\}<\/AfterLead>/,
   );
+  for (const name of ["PageHero", "DetailHero"]) {
+    const start = pageParts.indexOf(`export function ${name}(`);
+    const body = pageParts.slice(start, pageParts.indexOf("\n}\n", start));
+    assert.match(body, /<PhotoFrame[\s\S]*?\n\s+priority\n/, name);
+  }
+  assert.equal(pageParts.match(/\n\s+priority\n/g)?.length, 2);
+  assert.match(listPage, /<PageHero[\s\S]*?media: lead\.primaryImage/);
+  assert.match(detailPage, /<DetailHero[\s\S]*?destination\.primaryImage/);
 });
 
 test("destination detail does not repeat its primary image in the gallery", () => {
@@ -214,19 +261,23 @@ test("destination detail does not repeat its primary image in the gallery", () =
     /primaryImageId=\{destination\.primaryImage\?\.id \?\? null\}/,
   );
 
-  assert.match(destinationGallery, /image\.id !== primaryImageId/);
+  assert.match(pageParts, /image\.signedUrl && image\.id !== primaryImageId/);
 });
 
-async function loadDestinationCard() {
+async function loadPageParts() {
   const { default: ts } = await import("typescript");
   const jsxRuntime = import.meta.resolve("react/jsx-runtime");
   const react = import.meta.resolve("react");
   const stubs = {
+    "lucide-react": `export const Plus = () => null;`,
     "next/link": `import { jsx } from "${jsxRuntime}"; export default ({ href, children, ...props }) => jsx("a", { href, ...props, children });`,
-    "./destination-photo": `export const DestinationPhoto = () => null;`,
-    "./guide.module.css": `export default { row: "row" };`,
+    "@/lib/utils": `export const cn = (...parts) => parts.filter(Boolean).join(" ");`,
+    "./accent-text": `export const AccentText = ({ children }) => children;`,
+    "./explore.module.css": `export default { item: "item" };`,
+    "./photo-frame": `export const PhotoFrame = () => null;`,
+    "./pill": `export const pill = () => "pill";`,
   };
-  const { outputText } = ts.transpileModule(destinationCard, {
+  const { outputText } = ts.transpileModule(pageParts, {
     compilerOptions: {
       jsx: ts.JsxEmit.ReactJSX,
       module: ts.ModuleKind.ESNext,
@@ -246,33 +297,36 @@ async function loadDestinationCard() {
   return import(`data:text/javascript,${encodeURIComponent(source)}`);
 }
 
-test("each destination row link is named by its destination title only", async () => {
-  const { DestinationCard } = await loadDestinationCard();
+test("each card link is named by its title only", async () => {
+  const { ItemCard } = await loadPageParts();
   const { createElement, Fragment } = await import("react");
   const { renderToStaticMarkup } = await import("react-dom/server");
   const rows = [
     {
       slug: "kampung-adat-karang-bajo",
-      name: "Kampung Adat Karang Bajo",
-      categoryName: "Budaya",
-      summary: "Ringkasan pertama.",
+      title: "Kampung Adat Karang Bajo",
+      status: "Budaya",
+      meta: "Gratis",
+      text: "Ringkasan pertama.",
     },
     {
       slug: "air-terjun-contoh",
-      name: "Waterfall Example",
-      categoryName: "Nature",
-      summary: "Second summary.",
+      title: "Waterfall Example",
+      status: "Nature",
+      meta: null,
+      text: "Second summary.",
     },
   ];
   const html = renderToStaticMarkup(
     createElement(
       Fragment,
       null,
-      rows.map((destination) =>
-        createElement(DestinationCard, {
-          key: destination.slug,
-          destination: { ...destination, primaryImage: null },
-          href: `/destinasi/${destination.slug}`,
+      rows.map((row) =>
+        createElement(ItemCard, {
+          key: row.slug,
+          ...row,
+          image: null,
+          href: `/destinasi/${row.slug}`,
         }),
       ),
     ),
@@ -285,15 +339,15 @@ test("each destination row link is named by its destination title only", async (
   assert.equal(new Set(ids).size, rows.length, "title ids must be unique");
   links.forEach((attrs, index) => {
     assert.match(attrs, new RegExp(`href="/destinasi/${rows[index].slug}"`));
-    assert.match(attrs, /class="row"/);
+    assert.match(attrs, /class="item"/);
     const id = ids[index];
-    assert.ok(id, "row link must reference its title");
+    assert.ok(id, "card link must reference its title");
     assert.doesNotMatch(id, /\s/, "a single title id, not combined card text");
     const title = html.match(
       new RegExp(
-        `<h2 id="${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}">([^<]*)</h2>`,
+        `<h3 id="${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}">([^<]*)</h3>`,
       ),
     );
-    assert.equal(title?.[1], rows[index].name);
+    assert.equal(title?.[1], rows[index].title);
   });
 });

@@ -177,8 +177,6 @@ Konten hanya boleh diterbitkan setelah diverifikasi oleh pihak desa, pengelola, 
 
 Placeholder dan informasi yang belum diverifikasi tidak boleh tampil pada halaman publik.
 
-## Logo Sementara
+## Logo
 
-Aplikasi masih menggunakan logo KKN Desa Karang Bajo.
-
-Logo tersebut harus diganti dengan identitas resmi atau identitas netral yang telah disetujui sebelum production release.
+Logo dan favicon memakai identitas "Lorong" di `public/images/logo/`. `app/favicon.ico` dan `public/favicon.ico` dibuat dari `favicon.svg`.

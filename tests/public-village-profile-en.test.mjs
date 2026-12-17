@@ -200,7 +200,11 @@ test("English Village Profile page uses no Indonesian descriptive fallback", () 
   assert.match(pageSource, /result\.kind === "error"/);
   assert.match(pageSource, /PUBLIC_ENGLISH_VILLAGE_PROFILE_UNAVAILABLE/);
   assert.match(pageSource, /openGraphLocale: "en_US"/);
-  assert.match(pageSource, /rel="noreferrer"/);
+  assert.match(pageSource, /<MapsLink\s+href=\{mapHref\}/);
+  assert.match(
+    read("components/public/page-parts.tsx"),
+    /export function MapsLink[\s\S]*?target="_blank"\s+rel="noopener noreferrer"/,
+  );
 
   assert.doesNotMatch(pageSource, /getPublishedVillageProfile/);
   assert.doesNotMatch(

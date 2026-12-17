@@ -8,29 +8,29 @@
 :root {
   --background: #f8faf9;
   --foreground: #0f172a;
-  /* Cream paper, leaf-shade green and dry thatch, taken from the Kampu. */
-  --card: #f6eedb;
-  --card-foreground: #17291b;
-  --popover: #f6eedb;
-  --popover-foreground: #17291b;
-  --primary: #17291b;
-  --primary-foreground: #f6eedb;
-  --secondary: #e9dfc3;
-  --secondary-foreground: #17291b;
-  --muted: #e9dfc3;
-  --muted-foreground: #4b5842;
-  --accent: #e9dfc3;
-  --accent-foreground: #17291b;
+  /* Sand, forest and sage. */
+  --card: #f4efe4;
+  --card-foreground: #18211a;
+  --popover: #fbf8f1;
+  --popover-foreground: #18211a;
+  --primary: #1b2a1e;
+  --primary-foreground: #f4efe4;
+  --secondary: #cbd993;
+  --secondary-foreground: #18211a;
+  --muted: #e9e6d5;
+  --muted-foreground: #5c6559;
+  --accent: #e9ecd0;
+  --accent-foreground: #18211a;
   --destructive: #992e22;
-  --border: #a9a78d;
-  --input: #a9a78d;
-  --ring: #17291b;
-  --straw: #d6bf8a;
+  --border: #d8d4c8;
+  --input: #8f958a;
+  --ring: #4c6b3c;
+  --straw: #cbd993;
 }
 
 @theme inline {
-  --font-heading: var(--font-alegreya-sans), "Trebuchet MS", sans-serif;
-  --font-guide: var(--font-source-sans), system-ui, sans-serif;
+  --font-heading: var(--font-dm-serif), Georgia, serif;
+  --font-guide: var(--font-dm-sans), system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

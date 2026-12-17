@@ -1,25 +1,30 @@
-import Link from "next/link";
-import { DestinationPlaces } from "@/components/public/destination-places";
-import { GuideLinks } from "@/components/public/guide-links";
-import styles from "@/components/public/guide.module.css";
-import { PublicHero } from "@/components/public/public-hero";
-import { buildPublicMetadata } from "@/features/seo/public-metadata";
-import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
-import { getPublishedDestinations } from "@/features/public-destinations/data";
+import { HomeBody } from "@/components/public/home-body";
+import { OfficialContactCta } from "@/features/official-contact/official-contact-cta";
 import {
+  formatRupiah,
+  type PublicContentBase,
+} from "@/features/public-content/model";
+import { getPublishedDestinations } from "@/features/public-destinations/data";
+import { formatDestinationPrice } from "@/features/public-destinations/model";
+import {
+  formatPublicEventSchedule,
   getPublishedCulturalEvents,
   getPublishedHomestays,
   getPublishedPackages,
   getPublishedTraditionalHouses,
   getPublishedUmkms,
+  type PublicCulturalEvent,
+  type PublicPackage,
 } from "@/features/public-domains/data";
-import type { PublicContentBase } from "@/features/public-content/model";
+import {
+  getEventStatus,
+  selectFeaturedEvent,
+} from "@/features/public-content/event-status";
+import { getPublishedPublicMapData } from "@/features/public-map/data";
 import { getPublishedVillageProfile } from "@/features/public-village-profile/data";
 import { getPublicVillageProfileExcerpt } from "@/features/public-village-profile/model";
-import { OfficialContactCta } from "@/features/official-contact/official-contact-cta";
-import { ExternalTourismLinks } from "@/features/official-contact/external-tourism-links";
-import { getPublishedPublicMapData } from "@/features/public-map/data";
-import { PublicMapEmbed } from "@/features/public-map/public-map-embed";
+import { buildPublicMetadata } from "@/features/seo/public-metadata";
+import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
 
 export const metadata = buildPublicMetadata({
   title: PUBLIC_DICTIONARIES.id.home.metadataTitle,
@@ -40,6 +45,40 @@ function requirePublicItems<T extends PublicContentBase>(
   return result.items;
 }
 
+function toHomeItem(item: PublicContentBase) {
+  return {
+    slug: item.slug,
+    title: item.title,
+    summary: item.summary,
+    image: item.primaryImage,
+  };
+}
+
+function toHomeEvent(items: readonly PublicCulturalEvent[]) {
+  const event = selectFeaturedEvent(items);
+  if (!event) return null;
+  return {
+    ...toHomeItem(event),
+    status: getEventStatus(event),
+    date: formatPublicEventSchedule(event.startAt, true),
+    start: formatPublicEventSchedule(event.startAt, event.allDay),
+    end: event.endAt && formatPublicEventSchedule(event.endAt, event.allDay),
+    place: event.locationName,
+  };
+}
+
+function toHomePackage(item: PublicPackage | undefined) {
+  if (!item) return null;
+  return {
+    ...toHomeItem(item),
+    duration: `${item.durationValue} ${item.durationUnit}`,
+    chips: [
+      ...(item.price === null ? [] : [formatRupiah(item.price)]),
+      ...item.facilities,
+    ].slice(0, 3),
+  };
+}
+
 export default async function HomePage() {
   const [
     profile,
@@ -57,7 +96,7 @@ export default async function HomePage() {
     getPublishedHomestays(3),
     getPublishedUmkms(3),
     getPublishedTraditionalHouses(3),
-    getPublishedCulturalEvents(3),
+    getPublishedCulturalEvents(),
     getPublishedPublicMapData(),
   ]);
   if (profile.kind === "error") {
@@ -76,81 +115,35 @@ export default async function HomePage() {
   const houseItems = requirePublicItems(houses, "TRADITIONAL_HOUSES");
   const eventItems = requirePublicItems(events, "CULTURAL_EVENTS");
 
-  const dictionary = PUBLIC_DICTIONARIES.id;
-
   return (
-    <div className={styles.guide}>
-      <PublicHero
-        locale="id"
-        dictionary={dictionary}
-        destinations={destinations.destinations}
-      />
-      {profile.kind === "ready" && (
-        <section
-          className={`${styles.wrap} ${styles.profile}`}
-          id="profil-desa"
-        >
-          <h2>{profile.profile.name}</h2>
-          <p>{getPublicVillageProfileExcerpt(profile.profile)}</p>
-          <Link href="/profil-desa">{dictionary.navigation.profile}</Link>
-        </section>
-      )}
-      <DestinationPlaces
-        id="destinasi"
-        href="/destinasi"
-        copy={dictionary.home.places}
-        destinations={destinations.destinations}
-      />
-      {tourismMap.markers.length > 0 && (
-        <section id="peta-wisata" className={styles.map}>
-          <div className={styles.mapText}>
-            <h2>{dictionary.home.map.title}</h2>
-            <p>{dictionary.home.map.description}</p>
-          </div>
-          <PublicMapEmbed markers={tourismMap.markers} locale="id" />
-        </section>
-      )}
-      <div className={`${styles.wrap} ${styles.index}`}>
-        <div id="budaya">
-          <GuideLinks
-            id="rumah-adat"
-            title={dictionary.navigation.traditionalHouses}
-            href="/rumah-adat"
-            items={houseItems}
-          />
-          <GuideLinks
-            id="acara-budaya"
-            title={dictionary.navigation.culturalEvents}
-            href="/acara-budaya"
-            items={eventItems}
-          />
-        </div>
-        <GuideLinks
-          id="homestay"
-          title={dictionary.navigation.homestays}
-          href="/homestay"
-          items={homestayItems}
-        />
-        <GuideLinks
-          id="paket-wisata"
-          title={dictionary.navigation.tourismPackages}
-          href="/paket-wisata"
-          items={packageItems}
-        />
-        <GuideLinks
-          id="umkm"
-          title={dictionary.navigation.umkm}
-          href="/umkm"
-          items={umkmItems}
-        />
-      </div>
-      <ExternalTourismLinks />
-      <section id="contact" className={styles.questions}>
-        <div className={styles.wrap}>
-          <h2>Ada pertanyaan tentang kunjungan?</h2>
-          <OfficialContactCta guide fallbackOnError />
-        </div>
-      </section>
-    </div>
+    <HomeBody
+      locale="id"
+      dictionary={PUBLIC_DICTIONARIES.id}
+      destinations={destinations.destinations}
+      categories={destinations.categories}
+      formatFee={formatDestinationPrice}
+      profile={
+        profile.kind === "ready"
+          ? // The opening sentence is enough here; the profile page has the rest.
+            getPublicVillageProfileExcerpt(profile.profile).split(
+              /(?<=\.)\s/,
+            )[0]
+          : null
+      }
+      houses={houseItems.map(toHomeItem)}
+      event={toHomeEvent(eventItems)}
+      stays={homestayItems.map((item) => ({
+        ...toHomeItem(item),
+        price:
+          item.pricePerNight === null
+            ? null
+            : `${formatRupiah(item.pricePerNight)} per malam`,
+      }))}
+      tourPackage={toHomePackage(packageItems[0])}
+      businesses={umkmItems.map(toHomeItem)}
+      markers={tourismMap.markers}
+      categoryParam="kategori"
+      contact={<OfficialContactCta guide fallbackOnError />}
+    />
   );
 }

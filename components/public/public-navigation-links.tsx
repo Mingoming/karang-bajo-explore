@@ -24,7 +24,7 @@ export function PublicNavigationLinks({
   dictionary,
 }: Readonly<{ locale: PublicLocale; dictionary: PublicDictionary }>) {
   const pathname = usePathname();
-  const { priority, groups } = getGuideNavigation(locale, dictionary);
+  const { home, priority, groups } = getGuideNavigation(locale, dictionary);
 
   function entry(item: PublicNavigationItem, direct = false) {
     return (
@@ -40,14 +40,20 @@ export function PublicNavigationLinks({
   return (
     <NavigationMenu viewport={false} aria-label={dictionary.navigation.label}>
       <NavigationMenuList className="gap-1 xl:gap-3">
-        {priority.map((item) => (
+        {[...home, ...priority.slice(0, 1)].map((item) => (
           <NavigationMenuItem key={item.key}>
             {entry(item, true)}
           </NavigationMenuItem>
         ))}
         {groups.map((group) => (
           <NavigationMenuItem key={group.label}>
-            <NavigationMenuTrigger>{group.label}</NavigationMenuTrigger>
+            <NavigationMenuTrigger
+              data-current={group.items.some((item) =>
+                isPublicNavigationItemActive(pathname, item.href),
+              )}
+            >
+              {group.label}
+            </NavigationMenuTrigger>
             <NavigationMenuContent>
               <ul className="w-56 p-1">
                 {group.items.map((item) => (
@@ -55,6 +61,11 @@ export function PublicNavigationLinks({
                 ))}
               </ul>
             </NavigationMenuContent>
+          </NavigationMenuItem>
+        ))}
+        {priority.slice(1).map((item) => (
+          <NavigationMenuItem key={item.key}>
+            {entry(item, true)}
           </NavigationMenuItem>
         ))}
       </NavigationMenuList>

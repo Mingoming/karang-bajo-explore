@@ -64,9 +64,17 @@ test("English Traditional House detail is fail-closed and noindexes missing meta
 });
 
 test("English detail renders translated image text without Indonesian fallback", () => {
-  assert.match(detailPage, /alt=\{house\.primaryImage\.altText\}/);
-  assert.match(detailPage, /alt=\{image\.altText\}/);
-  assert.match(detailPage, /\{image\.caption\}/);
+  // The opening photo and the gallery both take the translated image text.
+  assert.match(detailPage, /media: house\.primaryImage/);
+  assert.match(detailPage, /images=\{house\.gallery\}/);
+  assert.match(
+    read("components/public/photo-frame.tsx"),
+    /altText\.trim\(\)\.length > 1 \? photo\.altText : name/,
+  );
+  assert.match(
+    read("components/public/page-parts.tsx"),
+    /\{image\.caption && <figcaption>\{image\.caption\}<\/figcaption>\}/,
+  );
   assert.doesNotMatch(
     detailPage + "\n" + loaderSource,
     /\.from\(["']traditional_house_translations["']\)|\.from\(["']traditional_house_image_translations["']\)|\.from\(["']traditional_houses["']\)|\.from\(["']traditional_house_images["']\)/,

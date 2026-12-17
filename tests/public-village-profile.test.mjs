@@ -111,7 +111,11 @@ test("metadata and page rendering depend on the published singleton", () => {
   assert.match(pageSource, /result\.kind === "not-found"/);
   assert.match(pageSource, /result\.kind === "error"/);
   assert.doesNotMatch(pageSource, /<main\b/);
-  assert.match(pageSource, /rel="noreferrer"/);
+  assert.match(pageSource, /<MapsLink\s+href=\{mapHref\}/);
+  assert.match(
+    read("components/public/page-parts.tsx"),
+    /export function MapsLink[\s\S]*?target="_blank"\s+rel="noopener noreferrer"/,
+  );
   assert.doesNotMatch(pageSource, /<Link[^>]+target="_blank"/);
 });
 
@@ -125,15 +129,19 @@ test("empty optional Village Profile sections are conditionally omitted", () => 
     [{ title: "Visi", content: "Visi terverifikasi" }],
   );
   assert.match(pageSource, /getPublicVillageProfileTextSections\(profile\)/);
-  assert.match(pageSource, /profile\.summary \?/);
-  assert.match(pageSource, /profile\.address \|\| mapHref \?/);
+  assert.match(pageSource, /profile\.summary \?\? profile\.description/);
+  assert.match(pageSource, /sections\.length > 0 && \(/);
+  assert.match(pageSource, /\(profile\.address \|\| mapHref\) && \(/);
 });
 
 test("homepage uses published profile data without the former hard-coded copy", () => {
   assert.match(homepageSource, /getPublishedVillageProfile\(\)/);
   assert.match(homepageSource, /profile\.kind === "error"/);
   assert.match(homepageSource, /profile\.kind === "ready"/);
-  assert.match(homepageSource, /href="\/profil-desa"/);
+  assert.match(
+    read("components/public/home-body.tsx"),
+    /href=\{route\("profile"\)\}/,
+  );
   assert.doesNotMatch(
     homepageSource,
     /Selamat datang di Desa Karang Bajo|Informasi publik hanya menampilkan konten/,

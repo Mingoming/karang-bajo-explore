@@ -64,9 +64,17 @@ test("English detail is fail-closed and missing metadata is noindexed", () => {
 test("English detail renders translated media and source-owned WITA schedule only", () => {
   assert.match(detailPage, /formatEnglishCulturalEventSchedule/);
   assert.match(modelSource, /timeZone: "Asia\/Makassar"/);
-  assert.match(detailPage, /alt=\{event\.primaryImage\.altText\}/);
-  assert.match(detailPage, /alt=\{image\.altText\}/);
-  assert.match(detailPage, /\{image\.caption\}/);
+  // The opening photo and the gallery both take the translated image text.
+  assert.match(detailPage, /media: event\.primaryImage/);
+  assert.match(detailPage, /images=\{event\.gallery\}/);
+  assert.match(
+    read("components/public/photo-frame.tsx"),
+    /altText\.trim\(\)\.length > 1 \? photo\.altText : name/,
+  );
+  assert.match(
+    read("components/public/page-parts.tsx"),
+    /\{image\.caption && <figcaption>\{image\.caption\}<\/figcaption>\}/,
+  );
   assert.doesNotMatch(
     `${detailPage}\n${loaderSource}`,
     /\.from\(["']cultural_event_translations["']\)|\.from\(["']cultural_event_image_translations["']\)|\.from\(["']cultural_events["']\)|\.from\(["']cultural_event_images["']\)/,

@@ -13,6 +13,7 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_CONFIG.name}`,
   },
   description: SITE_CONFIG.tagline,
+  icons: { icon: { url: "/images/logo/favicon.svg", type: "image/svg+xml" } },
 };
 
 export const viewport: Viewport = {
