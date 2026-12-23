@@ -1715,7 +1715,7 @@ Unsupported in Version 1:
 
 * One private bucket: `tourism-media`.
 * Allowed types: JPEG, PNG, and WebP with matching binary signatures.
-* Maximum source-file size: 5 MiB.
+* Maximum source-file size: 4 MiB.
 * Maximum images per supported parent: 10.
 * Maximum primary images per parent: 1.
 * No image cropping, compression, dimension transformation, or bulk upload in this phase.
@@ -1724,7 +1724,7 @@ Unsupported in Version 1:
 
 * [x] Supported JPEG, PNG, and WebP images can be uploaded through the administrator workflow.
 * [x] Unsupported files and MIME/signature mismatches are rejected before Storage upload.
-* [x] Images larger than 5 MiB are rejected clearly.
+* [x] Images larger than 4 MiB are rejected clearly.
 * [x] Every managed image requires nonblank alt text.
 * [x] A parent gallery displays all owned images, the `n/10` count, and a primary badge.
 * [x] Successful creation returns to the owning parent gallery and updates its count.

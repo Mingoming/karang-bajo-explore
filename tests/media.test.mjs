@@ -34,6 +34,7 @@ import {
   validateMediaFile,
   validateMediaFileField,
 } from "../features/media/file-validation.ts";
+import { removeMediaObject } from "../features/media/storage.ts";
 import { isValidTraditionalHouseSlug } from "../features/traditional-houses/model.ts";
 
 const parentId = "10000000-0000-4000-8000-000000000001";
@@ -331,6 +332,55 @@ test("deletion result classification distinguishes orphan cleanup", () => {
   assert.equal(classifyMediaDeletion(true, true), "complete-success");
 });
 
+function cleanupClient({ failAt = null, removed = [{ name: "a" }] } = {}) {
+  const calls = [];
+  const answer = (name, data = null) => {
+    calls.push(name);
+    return failAt === name
+      ? { data: null, error: { message: `${name} refused` } }
+      : { data, error: null };
+  };
+  return {
+    calls,
+    finished: null,
+    async rpc(name, args) {
+      const step = name.replace("tourism_media_cleanup_", "");
+      if (step === "finish") this.finished = args.p_success;
+      return answer(step, step === "claim" ? "token" : null);
+    },
+    storage: {
+      from: () => ({ remove: async () => answer("remove", removed) }),
+    },
+  };
+}
+
+test("object removal claims, deletes, and confirms in order", async () => {
+  const client = cleanupClient();
+  assert.deepEqual(await removeMediaObject(client, "destination/a"), {
+    success: true,
+    error: null,
+  });
+  assert.deepEqual(client.calls, ["claim", "begin_delete", "remove", "finish"]);
+  assert.equal(client.finished, true);
+});
+
+test("a refused claim never reaches Storage deletion", async () => {
+  for (const failAt of ["claim", "begin_delete"]) {
+    const client = cleanupClient({ failAt });
+    const result = await removeMediaObject(client, "destination/a");
+    assert.equal(result.success, false);
+    assert.ok(!client.calls.includes("remove"));
+  }
+});
+
+test("deleting zero objects is reported and recorded as a failure", async () => {
+  const client = cleanupClient({ removed: [] });
+  const result = await removeMediaObject(client, "destination/a");
+  assert.equal(result.success, false);
+  assert.match(result.error.message, /no object was deleted/);
+  assert.equal(client.finished, false);
+});
+
 test("create versus update mode is based on server-read records", () => {
   assert.equal(getMediaMutationMode(null), "create");
   const record = {
@@ -436,6 +486,7 @@ test("successful media creation redirects back to the parent gallery", () => {
   assert.match(galleryPage, /success\?: string \| string\[\]/);
   assert.match(galleryPage, /query\.success === "created"/);
   assert.match(galleryPage, /Gambar berhasil ditambahkan ke galeri/);
+  assert.match(galleryPage, /query\.success === "deleted"/);
 });
 
 test("destination media mutations revalidate trusted English destination paths", () => {
@@ -1063,7 +1114,7 @@ test("Traditional House media actions execute create, metadata, primary, reorder
 
   const metadataRuntime = createMediaActionRuntime();
   const metadataResult = await invokeMedia(metadataRuntime, "update");
-  assert.ok(metadataResult.redirectPath);
+  assert.match(metadataResult.redirectPath, /success=updated/);
   assert.deepEqual(
     metadataRuntime.calls.map(({ name }) => name),
     ["media_update"],
@@ -1112,7 +1163,7 @@ test("Traditional House media actions execute create, metadata, primary, reorder
     fileMode: "replacement",
     formOverrides: { fileMode: "replacement" },
   });
-  assert.ok(replacement.redirectPath);
+  assert.match(replacement.redirectPath, /success=replaced/);
   assert.deepEqual(
     replacementRuntime.calls.map(({ name }) => name),
     ["media_replace"],
@@ -1124,7 +1175,10 @@ test("Traditional House media actions execute create, metadata, primary, reorder
 
   const deleteRuntime = createMediaActionRuntime();
   const deleted = await invokeMedia(deleteRuntime, "delete");
-  assert.ok(deleted.redirectPath);
+  assert.match(
+    deleted.redirectPath,
+    /^\/admin\/media\/kelola\?.*parentId=.*success=deleted/,
+  );
   assert.deepEqual(
     deleteRuntime.calls.map(({ name }) => name),
     ["media_delete"],

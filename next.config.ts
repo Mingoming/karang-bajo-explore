@@ -19,9 +19,9 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: {
-      // The application accepts images up to 5 MiB; multipart metadata needs
-      // a small amount of additional request space.
-      bodySizeLimit: "6mb",
+      // Matches the Vercel Functions body limit. Images are capped at 4 MiB,
+      // which leaves room for the multipart metadata.
+      bodySizeLimit: "4.5mb",
     },
   },
 };

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { MEDIA_BUCKET, type MediaEntityType } from "./model";
+import { MEDIA_BUCKET, type MediaEntityType } from "./model.ts";
 
 type StorageErrorShape = Error & {
   status?: number;
@@ -65,10 +65,41 @@ export async function uploadMediaObject(
     .upload(path, file, { contentType: file.type, upsert: false });
 }
 
+// The Storage policy only allows deleting an object under a cleanup claim, and
+// the database refuses a claim for any object that content still references.
 export async function removeMediaObject(
   supabase: SupabaseClient,
   path: string,
 ) {
-  const { error } = await supabase.storage.from(MEDIA_BUCKET).remove([path]);
-  return { success: !error, error };
+  const object = { p_bucket_id: MEDIA_BUCKET, p_object_name: path };
+  const failed = (step: string, message: string) => ({
+    success: false,
+    error: new Error(`${step}: ${message}`),
+  });
+
+  const claim = await supabase.rpc("tourism_media_cleanup_claim", object);
+  if (claim.error) return failed("claim", claim.error.message);
+  const claimed = { ...object, p_claim_token: claim.data };
+
+  const begin = await supabase.rpc(
+    "tourism_media_cleanup_begin_delete",
+    claimed,
+  );
+  if (begin.error) return failed("begin", begin.error.message);
+
+  const { data, error } = await supabase.storage
+    .from(MEDIA_BUCKET)
+    .remove([path]);
+  // A policy refusal is not an error: Storage answers with an empty list.
+  const problem =
+    error?.message ?? (data?.length === 1 ? null : "no object was deleted");
+
+  const finish = await supabase.rpc("tourism_media_cleanup_finish", {
+    ...claimed,
+    p_success: problem === null,
+    p_error: problem,
+  });
+  if (problem !== null) return failed("remove", problem);
+  if (finish.error) return failed("finish", finish.error.message);
+  return { success: true, error: null };
 }

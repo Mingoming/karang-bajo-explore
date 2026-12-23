@@ -42,6 +42,13 @@ export default async function ManageMediaPage({ searchParams }: Props) {
     );
   }
 
+  const success =
+    query.success === "created"
+      ? "Gambar berhasil ditambahkan ke galeri."
+      : query.success === "deleted"
+        ? "Gambar berhasil dihapus dari galeri."
+        : null;
+
   const createQuery = new URLSearchParams({
     entityType: result.parent.entityType,
     parentId: result.parent.id,
@@ -79,12 +86,12 @@ export default async function ManageMediaPage({ searchParams }: Props) {
         ) : null}
       </div>
 
-      {query.success === "created" ? (
+      {success ? (
         <div
           role="status"
           className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900"
         >
-          Gambar berhasil ditambahkan ke galeri.
+          {success}
         </div>
       ) : null}
 

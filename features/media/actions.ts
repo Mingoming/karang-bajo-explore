@@ -659,7 +659,7 @@ export async function updateMedia(
       context.parent.entityType,
       context.parent.id,
       image.id,
-      "updated",
+      fileValidation.file ? "replaced" : "updated",
     ),
   );
 }
@@ -750,5 +750,8 @@ export async function deleteMedia(
     );
   }
   revalidatePath(LIST_PATH);
-  redirect(`${LIST_PATH}?success=deleted`);
+  revalidatePath(`${LIST_PATH}/kelola`);
+  redirect(
+    mediaGalleryPath(context.parent.entityType, context.parent.id, "deleted"),
+  );
 }
