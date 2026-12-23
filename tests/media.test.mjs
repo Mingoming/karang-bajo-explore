@@ -963,7 +963,9 @@ async function loadMediaActions(runtime) {
     removeMediaObject: async () => {
       runtime.storageCalls.push("remove");
       runtime.events.push("storage:remove");
-      return { success: true, error: null };
+      return runtime.cleanupFails
+        ? { success: false, error: new Error("remove: no object was deleted") }
+        : { success: true, error: null };
     },
   };
 
@@ -1190,6 +1192,27 @@ test("Traditional House media actions execute create, metadata, primary, reorder
       `/rumah-adat/${TRUSTED_TRADITIONAL_HOUSE_SLUG}`,
     ),
   );
+});
+
+test("a file left behind is never reported as a successful delete or replacement", async () => {
+  const deleteRuntime = createMediaActionRuntime();
+  deleteRuntime.cleanupFails = true;
+  const deleted = await invokeMedia(deleteRuntime, "delete");
+  assert.match(
+    deleted.redirectPath,
+    /^\/admin\/media\/kelola\?.*parentId=.*&warning=file-kept$/,
+  );
+  assert.doesNotMatch(deleted.redirectPath, /success=/);
+  assert.ok(deleteRuntime.events.includes("storage-log"));
+
+  const replaceRuntime = createMediaActionRuntime();
+  replaceRuntime.cleanupFails = true;
+  const replaced = await invokeMedia(replaceRuntime, "update", {
+    fileMode: "replacement",
+    formOverrides: { fileMode: "replacement" },
+  });
+  assert.equal(replaced.redirectPath, null);
+  assert.equal(replaced.result.kind, "storage-error");
 });
 
 test("Homestay media mutations invalidate trusted Indonesian and English routes", async () => {

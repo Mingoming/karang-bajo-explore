@@ -10,6 +10,7 @@ type Props = {
     entityType?: string | string[];
     parentId?: string | string[];
     success?: string | string[];
+    warning?: string | string[];
   }>;
 };
 
@@ -92,6 +93,16 @@ export default async function ManageMediaPage({ searchParams }: Props) {
           className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900"
         >
           {success}
+        </div>
+      ) : null}
+
+      {query.warning === "file-kept" ? (
+        <div
+          role="alert"
+          className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900"
+        >
+          Gambar sudah dihapus dari galeri, tetapi berkasnya belum terhapus dari
+          penyimpanan. Hubungi pengelola sistem.
         </div>
       ) : null}
 
