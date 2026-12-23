@@ -84,6 +84,18 @@ test("the home page groups places by the link, never by name", () => {
   assert.doesNotMatch(home, /houseTitles|has\(item\.name\)/);
 });
 
+test("unlinking a house without its own coordinates warns before and after", () => {
+  const section = readFileSync(
+    "features/traditional-house-links/destination-link-section.tsx",
+    "utf8",
+  );
+  assert.match(section, /const hasOwnPoint = point\(house\) !== null/);
+  assert.ok(
+    section.indexOf('id="unlink-warning"') < section.indexOf("Lepas hubungan"),
+  );
+  assert.match(section, /status === "unlinked" && !hasOwnPoint/);
+});
+
 test("a linked house without coordinates still gets its page on the destination", () => {
   const items = mergeLinkedPublicMapItems([destination], [linked]);
 

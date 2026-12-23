@@ -5,8 +5,7 @@ import type { DestinationLinkData, LinkDestination } from "./data";
 
 const MESSAGES: Record<string, string> = {
   linked: "Destinasi terhubung. Status tayang kedua halaman tidak berubah.",
-  unlinked:
-    "Hubungan dilepas. Data asli kedua entri tetap seperti semula. Rumah Adat tanpa koordinat sendiri tidak tampil di peta sampai koordinatnya diisi.",
+  unlinked: "Hubungan dilepas. Data asli kedua entri tetap seperti semula.",
   empty: "Pilih destinasi terlebih dahulu.",
   taken: "Destinasi atau Rumah Adat ini sudah terhubung.",
   failed: "Hubungan belum dapat disimpan. Silakan coba lagi.",
@@ -100,6 +99,7 @@ export function DestinationLinkSection({
 }) {
   const message = typeof status === "string" ? MESSAGES[status] : undefined;
   const chosen = data?.options.find(({ id }) => id === candidate);
+  const hasOwnPoint = point(house) !== null;
 
   return (
     <section
@@ -124,6 +124,12 @@ export function DestinationLinkSection({
           {message}
         </p>
       ) : null}
+      {status === "unlinked" && !hasOwnPoint ? (
+        <p role="alert" className="mt-2 text-sm font-semibold text-amber-900">
+          Rumah Adat ini belum punya koordinat, jadi tidak tampil di peta. Isi
+          koordinatnya di formulir bila perlu.
+        </p>
+      ) : null}
 
       {!data ? (
         <p role="alert" className="mt-4 text-sm text-red-700">
@@ -144,7 +150,22 @@ export function DestinationLinkSection({
             </Link>{" "}
             ({STATUS_LABELS[data.current.status]})
           </p>
-          <button type="submit" className={buttonClasses}>
+          {hasOwnPoint ? null : (
+            <p
+              id="unlink-warning"
+              role="note"
+              className="w-full rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950"
+            >
+              <strong>Peringatan:</strong> Rumah Adat ini tidak punya koordinat
+              sendiri. Jika hubungan dilepas, Rumah Adat hilang dari peta sampai
+              koordinatnya diisi di formulir ini.
+            </p>
+          )}
+          <button
+            type="submit"
+            aria-describedby={hasOwnPoint ? undefined : "unlink-warning"}
+            className={buttonClasses}
+          >
             Lepas hubungan
           </button>
         </form>
