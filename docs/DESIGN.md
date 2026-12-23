@@ -83,6 +83,8 @@ One central WhatsApp number is the primary CTA for all visitor inquiries. Option
 
 Destinations, traditional houses, homestays, and visitable UMKM may appear on the public map. Identical approved coordinate pairs render as one combined marker. UMKM Tenun shares the Kampung Adat coordinates and marker; it must not produce an overlapping duplicate.
 
+A traditional house linked to a destination is merged into the destination's map item instead of being a second item (see 11.5).
+
 Every administrator form that manages coordinates provides both a map picker and manual latitude/longitude fields.
 
 ### Repository Conventions
@@ -2394,7 +2396,7 @@ Publikasi
 └── Preview
 ```
 
-Coordinates are optional because not every traditional house needs a public marker.
+Coordinates are optional because not every traditional house needs a public marker. While a house is linked to a destination, its form shows the destination's name, coordinates, and Maps link read-only.
 
 The form supports map picking and manual latitude/longitude entry. The administrator verifies suitability before direct publication; there is no approval queue.
 
@@ -2920,9 +2922,15 @@ It differs from a general destination because it owns:
 * Visitor rules
 * Optional public coordinate visibility
 
-The application must not duplicate the same house as both a destination and traditional-house record unless the product requirements explicitly define why both records are necessary and how they relate.
+One place may have both records when it needs visitor details or package stops as well as cultural content. The administrator then links them explicitly; the application never links by name, slug, or coordinate.
 
-The current schema has no direct relationship between them.
+`traditional_house_destination_links` stores the optional one-to-one link. It is a separate table so that linking updates neither content row and does not invalidate English translations.
+
+* The destination owns the place name, coordinates, and Google Maps link. The house reads them through `published_traditional_house_destination_links` (Indonesian) or `published_english_traditional_house_destination_links` (English), which contain only pairs whose two sides are public in that language.
+* A linked destination cannot be deleted until it is unlinked. Deleting a house removes only its link.
+* The map shows one item with a link to each published page. The two detail pages link to each other under the same condition.
+* If the link cannot be read, each page falls back to its own public data.
+* A house without coordinates of its own is not on the map while its destination is not public.
 
 ---
 

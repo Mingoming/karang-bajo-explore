@@ -33,6 +33,7 @@ export type PublishedEnglishTraditionalHouseRow = {
   display_order: number;
   published_at: string | null;
   translation_published_at: string | null;
+  destination_id?: string;
 };
 
 export type PublishedEnglishTraditionalHouseImageRow = {
@@ -65,6 +66,8 @@ export type PublicEnglishTraditionalHouse = {
   displayOrder: number;
   sourcePublishedAt: string | null;
   translationPublishedAt: string | null;
+  /** Set only while the linked destination is public in English too. */
+  linkedDestinationId: string | null;
   primaryImage: SignedPublicMedia | null;
   gallery: SignedPublicMedia[];
 };
@@ -188,6 +191,7 @@ export function mapPublishedEnglishTraditionalHouse(
     visitorInformation: normalizeOptionalPublicText(row.visitor_information),
     latitude: latitude.value,
     longitude: longitude.value,
+    linkedDestinationId: row.destination_id ?? null,
     googleMapsUrl: normalizeOptionalPublicHttpUrl(row.google_maps_url),
     isFeatured: row.is_featured,
     displayOrder: row.display_order,

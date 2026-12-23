@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import styles from "@/components/public/explore.module.css";
@@ -14,7 +15,9 @@ import {
   Story,
   StorySection,
 } from "@/components/public/page-parts";
+import { pill } from "@/components/public/pill";
 import { OfficialContactCta } from "@/features/official-contact/official-contact-cta";
+import { getPublishedDestinations } from "@/features/public-destinations/data";
 import {
   getPublishedTraditionalHouse,
   getPublishedTraditionalHouseMetadata,
@@ -53,6 +56,15 @@ export default async function Page({ params }: Props) {
   if (result.kind === "not-found") notFound();
   if (result.kind === "error") throw new Error("PUBLIC_HOUSE_UNAVAILABLE");
   const item = result.item;
+  const destinations = item.linkedDestinationId
+    ? await getPublishedDestinations()
+    : null;
+  const destination =
+    destinations?.kind === "ready"
+      ? destinations.destinations.find(
+          ({ id }) => id === item.linkedDestinationId,
+        )
+      : undefined;
 
   return (
     <article className={styles.page}>
@@ -82,13 +94,20 @@ export default async function Page({ params }: Props) {
             },
         ]}
       >
-        {item.googleMapsUrl && (
+        {(item.googleMapsUrl || destination) && (
           <div className={styles.factActions}>
-            <MapsLink
-              href={item.googleMapsUrl}
-              label="Buka lokasi rumah adat di Google Maps"
-              newTab={copy.newTab}
-            />
+            {destination && (
+              <Link href={`/destinasi/${destination.slug}`} className={pill()}>
+                {copy.visitPlace}
+              </Link>
+            )}
+            {item.googleMapsUrl && (
+              <MapsLink
+                href={item.googleMapsUrl}
+                label="Buka lokasi rumah adat di Google Maps"
+                newTab={copy.newTab}
+              />
+            )}
           </div>
         )}
       </FactCards>

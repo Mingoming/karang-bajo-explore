@@ -3,6 +3,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cache } from "react";
 
+import { applyLinkedLocations } from "@/features/public-content/linked-location";
+import { getLinkedLocations } from "@/features/public-content/linked-location-server";
 import type { PublicMediaReference } from "@/features/public-media/model";
 import { signPublishedMedia } from "@/features/public-media/server";
 import { createClient } from "@/lib/supabase/server";
@@ -120,7 +122,9 @@ async function enrichEnglishTraditionalHouses(
   });
   const signedImages = await signPublishedMedia(supabase, references);
 
-  return validRows
+  const links = validRows.length > 0 ? await getLinkedLocations("en") : [];
+
+  return applyLinkedLocations(validRows, links)
     .map((row) =>
       mapPublishedEnglishTraditionalHouse(
         row,

@@ -102,8 +102,12 @@ function getMarkerStyle(marker: PublicMapMarker): MarkerStyle {
 
 function getEntityLabel(item: PublicMapItem, copy: PublicMapCopy) {
   switch (item.entityType) {
-    case "destination":
-      return item.categoryName ?? copy.entityLabels.destination;
+    case "destination": {
+      const label = item.categoryName ?? copy.entityLabels.destination;
+      return item.traditionalHouseHref
+        ? `${label} · ${copy.entityLabels.traditionalHouse}`
+        : label;
+    }
     case "traditional-house":
       return copy.entityLabels.traditionalHouse;
     case "homestay":
@@ -239,6 +243,15 @@ export default function PublicMapLeaflet({
                         >
                           {copy.detailsAction}
                         </Link>
+
+                        {item.traditionalHouseHref ? (
+                          <Link
+                            href={item.traditionalHouseHref}
+                            className="inline-flex min-h-11 items-center px-1 py-2 text-sm font-bold text-primary! underline underline-offset-4 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                          >
+                            {copy.traditionalHouseAction}
+                          </Link>
+                        ) : null}
 
                         <a
                           href={getPublicMapNavigationUrl(item)}

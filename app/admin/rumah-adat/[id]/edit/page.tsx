@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { DestinationLinkSection } from "@/features/traditional-house-links/destination-link-section";
+import { getDestinationLinkData } from "@/features/traditional-house-links/data";
 import { getTraditionalHouseEditorData } from "@/features/traditional-houses/data";
 import { TraditionalHouseForm } from "@/features/traditional-houses/traditional-house-form";
 import { getTraditionalHouseTranslationAdminData } from "@/features/traditional-house-translation/data";
@@ -17,7 +19,11 @@ import {
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ success?: string | string[] }>;
+  searchParams: Promise<{
+    success?: string | string[];
+    link?: string | string[];
+    candidate?: string | string[];
+  }>;
 };
 
 export default async function EditTraditionalHousePage({
@@ -27,12 +33,13 @@ export default async function EditTraditionalHousePage({
   const { id } = await params;
   if (!isValidTraditionalHouseId(id)) notFound();
 
-  const [result, translationResult, imageTranslationResult, query] =
+  const [result, translationResult, imageTranslationResult, query, linkData] =
     await Promise.all([
       getTraditionalHouseEditorData(id),
       getTraditionalHouseTranslationAdminData(id),
       getTraditionalHouseImageTranslationAdminData(id),
       searchParams,
+      getDestinationLinkData(id),
     ]);
   if (result.kind === "invalid-id" || result.kind === "not-found") notFound();
   if (result.kind !== "ready") {
@@ -104,6 +111,15 @@ export default async function EditTraditionalHousePage({
         houseId={result.house.id}
         initialState={createTraditionalHouseInitialState(result.house)}
         mode="update"
+        linked={linkData?.current ?? null}
+      />
+
+      <DestinationLinkSection
+        houseId={result.house.id}
+        house={result.house}
+        data={linkData}
+        status={query.link}
+        candidate={query.candidate}
       />
 
       {translationResult.success ? (

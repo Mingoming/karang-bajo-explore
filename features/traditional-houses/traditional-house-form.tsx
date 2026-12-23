@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
 import { AdminCoordinatePicker } from "@/features/admin-map/admin-coordinate-picker";
+import type { LinkDestination } from "../traditional-house-links/data";
 import { createTraditionalHouse, updateTraditionalHouse } from "./actions";
 import {
   getAllowedTraditionalHouseStatuses,
@@ -19,6 +20,7 @@ type Props = {
   houseId?: string;
   initialState: TraditionalHouseActionState;
   mode: TraditionalHouseMutationMode;
+  linked?: LinkDestination | null;
 };
 
 function FieldMessage({
@@ -53,6 +55,7 @@ export function TraditionalHouseForm({
   houseId,
   initialState,
   mode,
+  linked = null,
 }: Props) {
   const action =
     mode === "create"
@@ -138,22 +141,54 @@ export function TraditionalHouseForm({
           Kolom bertanda * wajib diisi. Slug dibuat otomatis saat penyimpanan
           pertama dan tidak tersedia sebagai input.
         </p>
-        <div>
-          <label htmlFor="name" className={labelClasses}>
-            Nama rumah adat <span className="text-red-700">*</span>
-            <span className="sr-only"> (wajib)</span>
-          </label>
-          <input
-            id="name"
-            name="name"
-            required
-            defaultValue={state.values.name}
-            aria-invalid={Boolean(state.fieldErrors.name)}
-            aria-describedby={describedBy("name")}
-            className={inputClasses}
-          />
-          <FieldMessage id="name-message" error={state.fieldErrors.name} />
-        </div>
+        {linked ? (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-950">
+            <p className="font-semibold">
+              Nama, koordinat, dan Maps dikelola di Destinasi
+            </p>
+            <p>
+              {linked.name} · {linked.latitude}, {linked.longitude} ·{" "}
+              <span className="break-all">
+                {linked.google_maps_url ?? "Tanpa tautan Maps"}
+              </span>
+            </p>
+            <Link
+              href={`/admin/destinasi/${linked.id}/edit`}
+              className="font-semibold underline"
+            >
+              Ubah di halaman Destinasi
+            </Link>
+            {/* The house keeps its own values untouched for after unlinking. */}
+            {(
+              ["name", "latitude", "longitude", "google_maps_url"] as const
+            ).map((field) => (
+              <input
+                key={field}
+                type="hidden"
+                name={field}
+                value={state.values[field]}
+              />
+            ))}
+          </div>
+        ) : null}
+        {linked ? null : (
+          <div>
+            <label htmlFor="name" className={labelClasses}>
+              Nama rumah adat <span className="text-red-700">*</span>
+              <span className="sr-only"> (wajib)</span>
+            </label>
+            <input
+              id="name"
+              name="name"
+              required
+              defaultValue={state.values.name}
+              aria-invalid={Boolean(state.fieldErrors.name)}
+              aria-describedby={describedBy("name")}
+              className={inputClasses}
+            />
+            <FieldMessage id="name-message" error={state.fieldErrors.name} />
+          </div>
+        )}
         <div>
           <label htmlFor="summary" className={labelClasses}>
             Ringkasan
@@ -273,34 +308,38 @@ export function TraditionalHouseForm({
             helper="Gunakan nama dusun atau deskripsi lokalitas yang sesuai."
           />
         </div>
-        <AdminCoordinatePicker
-          disabled={isPending}
-          latitudeValue={state.values.latitude}
-          longitudeValue={state.values.longitude}
-          latitudeError={state.fieldErrors.latitude}
-          longitudeError={state.fieldErrors.longitude}
-        />
-        <div>
-          <label htmlFor="google_maps_url" className={labelClasses}>
-            Tautan Google Maps
-          </label>
-          <input
-            id="google_maps_url"
-            name="google_maps_url"
-            type="url"
-            inputMode="url"
-            placeholder="https://maps.google.com/..."
-            defaultValue={state.values.google_maps_url}
-            aria-invalid={Boolean(state.fieldErrors.google_maps_url)}
-            aria-describedby={describedBy("google_maps_url", true)}
-            className={inputClasses}
-          />
-          <FieldMessage
-            id="google_maps_url-message"
-            error={state.fieldErrors.google_maps_url}
-            helper="Gunakan alamat lengkap yang diawali http:// atau https://."
-          />
-        </div>
+        {linked ? null : (
+          <>
+            <AdminCoordinatePicker
+              disabled={isPending}
+              latitudeValue={state.values.latitude}
+              longitudeValue={state.values.longitude}
+              latitudeError={state.fieldErrors.latitude}
+              longitudeError={state.fieldErrors.longitude}
+            />
+            <div>
+              <label htmlFor="google_maps_url" className={labelClasses}>
+                Tautan Google Maps
+              </label>
+              <input
+                id="google_maps_url"
+                name="google_maps_url"
+                type="url"
+                inputMode="url"
+                placeholder="https://maps.google.com/..."
+                defaultValue={state.values.google_maps_url}
+                aria-invalid={Boolean(state.fieldErrors.google_maps_url)}
+                aria-describedby={describedBy("google_maps_url", true)}
+                className={inputClasses}
+              />
+              <FieldMessage
+                id="google_maps_url-message"
+                error={state.fieldErrors.google_maps_url}
+                helper="Gunakan alamat lengkap yang diawali http:// atau https://."
+              />
+            </div>
+          </>
+        )}
       </fieldset>
 
       <fieldset

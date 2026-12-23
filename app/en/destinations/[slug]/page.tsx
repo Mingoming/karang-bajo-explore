@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { DestinationLocationSummary } from "@/components/public/destination-location-summary";
@@ -15,8 +16,10 @@ import {
   Story,
   StorySection,
 } from "@/components/public/page-parts";
+import { pill } from "@/components/public/pill";
 import { PublicShell } from "@/components/public/public-shell";
 import {
+  getPublicEnglishTraditionalHousePath,
   PUBLIC_ENGLISH_DESTINATIONS_PATH,
   PUBLIC_ENGLISH_TOURISM_MAP_PATH,
 } from "@/config/public-routes";
@@ -31,6 +34,7 @@ import {
   ENGLISH_DESTINATION_COPY,
   formatEnglishDestinationPrice,
 } from "@/features/public-destinations/english-model";
+import { getPublishedEnglishTraditionalHouses } from "@/features/public-traditional-houses/english-data";
 import { buildPublicMetadata } from "@/features/seo/public-metadata";
 import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
 
@@ -75,11 +79,18 @@ export default async function EnglishDestinationDetailPage({
     throw new Error("PUBLIC_ENGLISH_DESTINATION_DETAIL_UNAVAILABLE");
   }
 
-  const [contactResult, list] = await Promise.all([
+  const [contactResult, list, houses] = await Promise.all([
     getEnglishPublicShellData(),
     getPublishedEnglishDestinations(),
+    getPublishedEnglishTraditionalHouses(),
   ]);
   const { destination } = result;
+  const house =
+    houses.kind === "ready"
+      ? houses.houses.find(
+          ({ linkedDestinationId }) => linkedDestinationId === destination.id,
+        )
+      : undefined;
   const price = formatEnglishDestinationPrice(destination.entranceFee);
   const contactData =
     contactResult.kind === "ready"
@@ -153,6 +164,16 @@ export default async function EnglishDestinationDetailPage({
                 ENGLISH_DESTINATION_COPY.detail.googleMapsAccessibleLabel,
             }}
           />
+          {house && (
+            <div className={styles.factActions}>
+              <Link
+                href={getPublicEnglishTraditionalHousePath(house.slug)}
+                className={pill("outline")}
+              >
+                {copy.houseStory}
+              </Link>
+            </div>
+          )}
         </FactCards>
         <Story eyebrow={destination.categoryName}>
           <StorySection

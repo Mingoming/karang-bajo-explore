@@ -136,11 +136,19 @@ Each event occurrence is managed as an individual event.
 
 Traditional houses and tourism destinations are separate product features.
 
-The current product model does not define a relationship between a traditional house and a destination record.
+One physical place may need both: a destination record for location, visitor details, prices, and package stops, and a traditional-house record for history and cultural meaning.
 
 **Version 1 product rule:**
 
 A traditional house remains a separate module and may appear on the public map directly. It must not be duplicated as a tourism destination merely to gain map visibility.
+
+When one place needs both records, the administrator links the traditional house to its destination. The link is optional, one-to-one, and always chosen by the administrator; it is never inferred from a name, slug, or coordinate.
+
+* A linked, published pair is one location: one marker and one card, with access to each detail page published in the active language.
+* The destination is the only source of the place name, coordinates, and Google Maps link. Package stops remain destinations. Nothing is copied into the traditional house.
+* Summary, description, photos, cultural content, translations, publication status, and URLs stay separate. Linking never publishes anything.
+* While the destination is not public, the house uses only its own data and nothing about the destination is exposed.
+* Unlinking leaves both records unchanged.
 
 **Status:** Approved for Version 1.
 
@@ -786,6 +794,7 @@ The map is a discovery tool. It does not calculate routes.
 16. The system must not claim route optimization or calculated travel times.
 17. Records with the same approved coordinate pair must render as one combined marker rather than overlapping markers.
 18. UMKM Tenun must use the same combined marker as Kampung Adat and must not render a second overlapping marker.
+19. A traditional house linked to a published destination must render as that destination's single item, with links to each detail page published in the active language, and must count as one location. Unlinked records stay separate items even when their coordinates are identical.
 
 ## Acceptance Criteria
 
@@ -802,6 +811,8 @@ The map is a discovery tool. It does not calculate routes.
 * [ ] Denied user-location permission does not block map use.
 * [ ] No optimized route is displayed.
 * [ ] UMKM Tenun and Kampung Adat render as one marker with access to both relevant public records.
+* [ ] A linked traditional house and destination render as one marker and one card, and are counted once.
+* [ ] When only one side of a linked pair is published in the active language, only that side is shown.
 
 ---
 
@@ -963,7 +974,7 @@ It remains separate from general cultural articles and general tourism destinati
 6. The administrator decides whether supplied coordinates are suitable for publication as part of the direct publish action; there is no approval workflow.
 7. Administrators must be able to save incomplete house information as draft.
 8. Draft and archived houses must not be public.
-9. The application must not automatically duplicate a traditional house as a tourism destination.
+9. The application must not automatically duplicate a traditional house as a tourism destination. The administrator may link a house to a destination, or explicitly create both as linked drafts.
 10. Placeholder or unverified historical content must not be published.
 11. The form must support map picking and manual latitude/longitude entry.
 

@@ -1247,6 +1247,10 @@ id
 
 Audit references to `auth.users.id`.
 
+### Link to a Destination
+
+`traditional_house_destination_links` holds an optional one-to-one link chosen by the administrator. `traditional_house_id` is the primary key and cascades when the house is deleted. `destination_id` is unique and restricts deletion of the destination. The table is separate so that linking does not change `source_revision` or `updated_at`. Only the administrator can read or change it; visitors read the pairs that are public on both sides through `published_traditional_house_destination_links` and `published_english_traditional_house_destination_links`.
+
 ### Unique Constraints
 
 * `slug`
