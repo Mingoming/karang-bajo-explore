@@ -381,7 +381,7 @@ Its responsibilities include:
 * Validating supported formats
 * Restricting invalid or unsafe files
 * Enforcing practical file-size limits
-* Accepting JPEG, PNG, and WebP images up to 5 MiB
+* Accepting JPEG, PNG, and WebP images up to 4 MiB
 * Verifying deterministic binary signatures rather than trusting filenames or browser MIME values
 * Storing files in Supabase Storage
 * Recording media metadata
@@ -396,7 +396,7 @@ Each parent may have at most ten images and one primary image. Transactional dat
 
 The `authenticated` role retains administrator read access to the six supported image tables but has no direct `INSERT`, `UPDATE`, or `DELETE` privilege. Metadata mutations use narrowly scoped `SECURITY DEFINER` functions owned by the database owner. Each function fixes its `search_path`, checks `public.is_admin()`, accepts only statically mapped entity/table combinations, and validates parent and image ownership before writing. `PUBLIC` and `anon` cannot execute these functions.
 
-Uploads, replacements, and deletions use authenticated server mutations. Failed metadata writes remove newly uploaded objects. Replacement removes the old object only after the database points to the new object. Failed Storage cleanup is treated as an orphan-cleanup failure and is never reported as complete success.
+Uploads, replacements, and deletions use authenticated server mutations. Failed metadata writes remove newly uploaded objects. Replacement removes the old object only after the database points to the new object. Every removal takes a database cleanup claim first; the database refuses a claim for an object that content still references, and a removal that deletes zero objects counts as failed. Failed Storage cleanup is treated as an orphan-cleanup failure and is never reported as complete success.
 
 Media management should remain understandable to non-technical administrators.
 
@@ -1478,7 +1478,7 @@ The approved format set provides:
 
 Image resizing, compression, conversion, and dimension metadata are not implemented. AVIF and other formats remain unsupported.
 
-The current boundary limits each accepted source to 5 MiB and each supported parent to ten images.
+The current boundary limits each accepted source to 4 MiB and each supported parent to ten images.
 
 Allowing formats outside JPEG, PNG, and WebP would create an unbounded validation and Storage-policy surface. WebP is supported, but the current workflow does not select a default format or convert accepted source files.
 

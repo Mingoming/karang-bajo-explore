@@ -1279,7 +1279,7 @@ Rejected:
 * GIF, AVIF, PDF, and `application/octet-stream`
 * Executable formats, audio, and video
 * Files whose actual content does not match the declared type
-* Empty files and files larger than 5 MiB
+* Empty files and files larger than 4 MiB
 
 ## 21.3 File Validation
 
@@ -1362,7 +1362,7 @@ Orphan cleanup maintenance must eventually:
 
 # 22. Approved Image Limits
 
-* Maximum source-file size: 5 MiB.
+* Maximum source-file size: 4 MiB.
 * Maximum images per supported parent: 10.
 * Maximum primary images per parent: 1.
 * Display order starts at 0.

@@ -2992,13 +2992,13 @@ SVG upload by administrators is excluded because of script and sanitization risk
 
 ## 12.3 Approved Limits
 
-Each image is limited to 5 MiB. Each supported parent may contain at most ten images and zero or one primary image. Display order is normalized from zero. This phase does not impose pixel-dimension rules or perform image transformation.
+Each image is limited to 4 MiB. Each supported parent may contain at most ten images and zero or one primary image. Display order is normalized from zero. This phase does not impose pixel-dimension rules or perform image transformation.
 
 ---
 
 ## 12.4 Validation Boundary
 
-Validation runs in authenticated Server Actions before upload. The application checks the `File` shape, nonzero size, 5 MiB limit, allowlisted MIME type, and deterministic JPEG, PNG, or WebP binary signature. The private bucket independently enforces the byte limit and MIME allowlist. No image-processing dependency is used.
+Validation runs in authenticated Server Actions before upload. The application checks the `File` shape, nonzero size, 4 MiB limit, allowlisted MIME type, and deterministic JPEG, PNG, or WebP binary signature. The browser rejects oversized files before sending, because Vercel Functions refuse request bodies above 4.5 MB. The private bucket independently enforces a 5 MiB ceiling and the MIME allowlist. No image-processing dependency is used.
 
 ---
 

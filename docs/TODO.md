@@ -507,7 +507,7 @@ Bagian Phase 1–7 di bawah hanya untuk traceability terhadap rencana implementa
 - ☑ Browser preview lokal dan administrator signed URL berumur pendek
 - ☐ Image compression
 - ☑ File-type dan binary-signature validation untuk JPEG, PNG, dan WebP
-- ☑ File-size validation maksimal 5 MiB
+- ☑ File-size validation maksimal 4 MiB
 - ☐ Dimension validation
 - ☑ Alt text wajib dan caption opsional
 - ☑ Image ordering mulai dari 0

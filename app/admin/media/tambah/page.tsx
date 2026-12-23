@@ -39,7 +39,7 @@ export default async function AddMediaPage({ searchParams }: Props) {
       <h1 className="mt-2 text-3xl font-bold">Tambah Media</h1>
       <p className="mt-3 text-slate-600">
         Pilih konten pemilik, lalu unggah satu gambar JPEG, PNG, atau WebP
-        maksimal 5 MiB.
+        maksimal 4 MiB.
       </p>
       {result.kind === "ready" && createAction ? (
         <MediaForm

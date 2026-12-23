@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 
+import {
+  MEDIA_FILE_TOO_LARGE_MESSAGE,
+  MEDIA_MAX_FILE_SIZE,
+} from "./file-validation";
 import type {
   MediaActionState,
   MediaImageRecord,
@@ -24,6 +28,93 @@ type Props = {
 const inputClasses =
   "mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-slate-950 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-emerald-700";
 
+// The form remounts after every server response, which empties the browser's
+// file input. Keeping the preview in here resets it together with the input.
+function MediaFileInput({
+  required,
+  savedPreviewUrl,
+  error,
+  wasCleared,
+  onPick,
+}: {
+  required: boolean;
+  savedPreviewUrl: string | null;
+  error?: string;
+  wasCleared: boolean;
+  onPick: () => void;
+}) {
+  const [pickedUrl, setPickedUrl] = useState<string | null>(null);
+  const [isTooLarge, setIsTooLarge] = useState(false);
+  const previewUrl = pickedUrl ?? savedPreviewUrl;
+  const message = isTooLarge ? MEDIA_FILE_TOO_LARGE_MESSAGE : error;
+
+  useEffect(
+    () => () => {
+      if (pickedUrl) URL.revokeObjectURL(pickedUrl);
+    },
+    [pickedUrl],
+  );
+
+  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    const tooLarge = Boolean(file && file.size > MEDIA_MAX_FILE_SIZE);
+    // A custom validity message also stops the browser from submitting.
+    event.target.setCustomValidity(
+      tooLarge ? MEDIA_FILE_TOO_LARGE_MESSAGE : "",
+    );
+    setIsTooLarge(tooLarge);
+    setPickedUrl(file && !tooLarge ? URL.createObjectURL(file) : null);
+    if (file) onPick();
+  }
+
+  return (
+    <>
+      <input
+        id="file"
+        name="file"
+        type="file"
+        required={required}
+        accept="image/jpeg,image/png,image/webp"
+        onChange={handleFileChange}
+        aria-invalid={Boolean(message)}
+        aria-describedby={message ? "file-error" : "file-help"}
+        className={`${inputClasses} file:mr-4 file:rounded-md file:border-0 file:bg-emerald-100 file:px-3 file:py-2 file:font-semibold file:text-emerald-900`}
+      />
+      <p id="file-help" className="mt-2 text-sm text-slate-600">
+        JPEG, PNG, atau WebP; maksimal 4 MiB. Gambar otomatis disesuaikan
+        orientasinya, diperkecil maksimal 1920 piksel, dan disimpan sebagai
+        WebP.
+      </p>
+      {message ? (
+        <p id="file-error" role="alert" className="mt-2 text-sm text-red-700">
+          {message}
+        </p>
+      ) : null}
+      {wasCleared && !pickedUrl && !isTooLarge ? (
+        <p role="status" className="mt-2 text-sm font-semibold text-amber-800">
+          Pilihan berkas dikosongkan setelah formulir dikirim. Pilih ulang
+          berkas bila gambar masih perlu diunggah.
+        </p>
+      ) : null}
+      {previewUrl ? (
+        <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3">
+          {/* Signed and local object URLs are intentionally rendered without Next image optimization. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={previewUrl}
+            alt={
+              pickedUrl
+                ? "Pratinjau gambar yang dipilih"
+                : "Gambar yang tersimpan saat ini"
+            }
+            className="max-h-64 w-full rounded-lg object-contain"
+          />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 export function MediaForm({
   action,
   initialState,
@@ -32,26 +123,9 @@ export function MediaForm({
   record,
 }: Props) {
   const [state, formAction, isPending] = useActionState(action, initialState);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(
-    record?.previewUrl ?? null,
-  );
+  const [hasPickedFile, setHasPickedFile] = useState(false);
 
-  useEffect(
-    () => () => {
-      if (previewUrl?.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
-    },
-    [previewUrl],
-  );
-
-  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    setPreviewUrl((current) => {
-      if (current?.startsWith("blob:")) URL.revokeObjectURL(current);
-      return file ? URL.createObjectURL(file) : (record?.previewUrl ?? null);
-    });
-  }
-
-  const describedBy = (field: keyof MediaActionState["values"] | "file") =>
+  const describedBy = (field: keyof MediaActionState["values"]) =>
     state.fieldErrors[field] ? `${field}-error` : undefined;
 
   return (
@@ -99,37 +173,13 @@ export function MediaForm({
               <span className="text-red-700"> *</span>
             ) : null}
           </label>
-          <input
-            id="file"
-            name="file"
-            type="file"
+          <MediaFileInput
             required={mode === "create"}
-            accept="image/jpeg,image/png,image/webp"
-            onChange={handleFileChange}
-            aria-describedby={describedBy("file") ?? "file-help"}
-            className={`${inputClasses} file:mr-4 file:rounded-md file:border-0 file:bg-emerald-100 file:px-3 file:py-2 file:font-semibold file:text-emerald-900`}
+            savedPreviewUrl={record?.previewUrl ?? null}
+            error={state.fieldErrors.file}
+            wasCleared={hasPickedFile && state.revision > 0}
+            onPick={() => setHasPickedFile(true)}
           />
-          <p id="file-help" className="mt-2 text-sm text-slate-600">
-            JPEG, PNG, atau WebP; maksimal 5 MiB. Gambar otomatis disesuaikan
-            orientasinya, diperkecil maksimal 1920 piksel, dan disimpan sebagai
-            WebP.
-          </p>
-          {state.fieldErrors.file ? (
-            <p id="file-error" className="mt-2 text-sm text-red-700">
-              {state.fieldErrors.file}
-            </p>
-          ) : null}
-          {previewUrl ? (
-            <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-3">
-              {/* Signed and local object URLs are intentionally rendered without Next image optimization. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={previewUrl}
-                alt="Pratinjau gambar yang dipilih"
-                className="max-h-64 w-full rounded-lg object-contain"
-              />
-            </div>
-          ) : null}
         </div>
         <div>
           <label htmlFor="alt_text" className="font-semibold text-slate-800">
@@ -139,6 +189,8 @@ export function MediaForm({
             id="alt_text"
             name="alt_text"
             required
+            pattern=".*\S.*"
+            title="Isi dengan teks, bukan hanya spasi."
             defaultValue={state.values.alt_text}
             className={inputClasses}
             aria-invalid={Boolean(state.fieldErrors.alt_text)}

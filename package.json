@@ -36,6 +36,7 @@
     "test:public-tourism-packages-en": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/public-tourism-packages-en.test.mjs",
     "test:public-tourism-package-detail-en": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/public-tourism-package-detail-en.test.mjs",
     "test:tourism-package-public-dependency": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/tourism-package-public-dependency.test.mjs",
+    "test:storage": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/integration/media-storage.test.mjs",
     "test:media": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/media.test.mjs",
     "test:official-contact": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/official-contact.test.mjs",
     "test:public-foundation": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test tests/public-foundation.test.mjs",

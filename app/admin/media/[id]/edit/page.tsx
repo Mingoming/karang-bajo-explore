@@ -78,8 +78,10 @@ export default async function EditMediaPage({ params, searchParams }: Props) {
     query.success === "created"
       ? "Media berhasil diunggah."
       : query.success === "updated"
-        ? "Perubahan media berhasil disimpan."
-        : null;
+        ? "Perubahan media berhasil disimpan. Berkas gambar tidak diganti."
+        : query.success === "replaced"
+          ? "Berkas gambar berhasil diganti."
+          : null;
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">

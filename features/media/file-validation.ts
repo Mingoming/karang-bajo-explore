@@ -1,4 +1,7 @@
-export const MEDIA_MAX_FILE_SIZE = 5 * 1024 * 1024;
+// Vercel Functions reject request bodies above 4.5 MB before our code runs.
+export const MEDIA_MAX_FILE_SIZE = 4 * 1024 * 1024;
+export const MEDIA_FILE_TOO_LARGE_MESSAGE =
+  "Ukuran gambar tidak boleh melebihi 4 MiB.";
 
 export const MEDIA_MIME_EXTENSIONS = {
   "image/jpeg": "jpg",
@@ -51,7 +54,7 @@ export async function validateMediaFile(
   if (value.size > MEDIA_MAX_FILE_SIZE)
     return {
       success: false as const,
-      error: "Ukuran gambar tidak boleh melebihi 5 MiB.",
+      error: MEDIA_FILE_TOO_LARGE_MESSAGE,
     };
   if (!isSupportedMediaMime(value.type))
     return {

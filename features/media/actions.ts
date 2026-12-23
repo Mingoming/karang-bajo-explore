@@ -659,7 +659,7 @@ export async function updateMedia(
       context.parent.entityType,
       context.parent.id,
       image.id,
-      "updated",
+      fileValidation.file ? "replaced" : "updated",
     ),
   );
 }
@@ -742,13 +742,14 @@ export async function deleteMedia(
       cleanup.error,
       "failed",
     );
-    return failure(
-      previous,
-      previous.values,
-      "storage-error",
-      "Metadata telah dihapus, tetapi berkas Storage belum terhapus. Hubungi pengelola sistem.",
-    );
   }
   revalidatePath(LIST_PATH);
-  redirect(`${LIST_PATH}?success=deleted`);
+  revalidatePath(`${LIST_PATH}/kelola`);
+  // The edit page no longer exists here, so the gallery must show the warning.
+  const galleryPath = mediaGalleryPath(
+    context.parent.entityType,
+    context.parent.id,
+    cleanup.success ? "deleted" : undefined,
+  );
+  redirect(cleanup.success ? galleryPath : `${galleryPath}&warning=file-kept`);
 }

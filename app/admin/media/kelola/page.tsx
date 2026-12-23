@@ -10,6 +10,7 @@ type Props = {
     entityType?: string | string[];
     parentId?: string | string[];
     success?: string | string[];
+    warning?: string | string[];
   }>;
 };
 
@@ -41,6 +42,13 @@ export default async function ManageMediaPage({ searchParams }: Props) {
       </section>
     );
   }
+
+  const success =
+    query.success === "created"
+      ? "Gambar berhasil ditambahkan ke galeri."
+      : query.success === "deleted"
+        ? "Gambar berhasil dihapus dari galeri."
+        : null;
 
   const createQuery = new URLSearchParams({
     entityType: result.parent.entityType,
@@ -79,12 +87,22 @@ export default async function ManageMediaPage({ searchParams }: Props) {
         ) : null}
       </div>
 
-      {query.success === "created" ? (
+      {success ? (
         <div
           role="status"
           className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900"
         >
-          Gambar berhasil ditambahkan ke galeri.
+          {success}
+        </div>
+      ) : null}
+
+      {query.warning === "file-kept" ? (
+        <div
+          role="alert"
+          className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-900"
+        >
+          Gambar sudah dihapus dari galeri, tetapi berkasnya belum terhapus dari
+          penyimpanan. Hubungi pengelola sistem.
         </div>
       ) : null}
 
