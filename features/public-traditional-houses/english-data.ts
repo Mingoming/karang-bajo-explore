@@ -76,7 +76,13 @@ async function queryEnglishTraditionalHouseImages(
       { merge: false }
     >();
 
-  return error || !Array.isArray(data) ? null : data;
+  if (error || !Array.isArray(data)) {
+    console.error("English traditional house images failed to load.", {
+      code: error?.code ?? "malformed-projection",
+    });
+    return null;
+  }
+  return data;
 }
 
 async function enrichEnglishTraditionalHouses(
