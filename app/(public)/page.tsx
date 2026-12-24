@@ -112,10 +112,7 @@ export default async function HomePage() {
   const packageItems = requirePublicItems(packages, "PACKAGES");
   const homestayItems = requirePublicItems(homestays, "HOMESTAYS").slice(0, 3);
   const umkmItems = requirePublicItems(umkms, "UMKMS").slice(0, 3);
-  const houseItems = requirePublicItems(houses, "TRADITIONAL_HOUSES").slice(
-    0,
-    3,
-  );
+  const houseItems = requirePublicItems(houses, "TRADITIONAL_HOUSES");
   const eventItems = requirePublicItems(events, "CULTURAL_EVENTS");
 
   return (
@@ -133,7 +130,10 @@ export default async function HomePage() {
             )[0]
           : null
       }
-      houses={houseItems.map(toHomeItem)}
+      houses={houseItems.slice(0, 3).map(toHomeItem)}
+      houseDestinationIds={houseItems.flatMap(
+        (item) => item.linkedDestinationId ?? [],
+      )}
       event={toHomeEvent(eventItems)}
       stays={homestayItems.map((item) => ({
         ...toHomeItem(item),

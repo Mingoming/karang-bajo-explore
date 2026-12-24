@@ -48,8 +48,12 @@ type PublicMapProps = {
 
 function getEntityLabel(item: PublicMapItem, copy: PublicMapCopy) {
   switch (item.entityType) {
-    case "destination":
-      return item.categoryName ?? copy.entityLabels.destination;
+    case "destination": {
+      const label = item.categoryName ?? copy.entityLabels.destination;
+      return item.traditionalHouseHref
+        ? `${label} · ${copy.entityLabels.traditionalHouse}`
+        : label;
+    }
     case "traditional-house":
       return copy.entityLabels.traditionalHouse;
     case "homestay":
@@ -144,6 +148,14 @@ export function PublicMap({
                       <span className="sr-only">: {item.title}</span>
                     </Link>
                   </Button>
+                  {item.traditionalHouseHref ? (
+                    <Button asChild variant="outline" size="lg">
+                      <Link href={item.traditionalHouseHref}>
+                        {copy.traditionalHouseAction}
+                        <span className="sr-only">: {item.title}</span>
+                      </Link>
+                    </Button>
+                  ) : null}
                   <Button asChild variant="link" className="px-0 font-bold">
                     <a
                       href={getPublicMapNavigationUrl(item)}

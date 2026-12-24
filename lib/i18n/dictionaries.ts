@@ -171,6 +171,8 @@ const idDictionary = {
     coordinates: "Koordinat",
     newTab: "di tab baru",
     seeMap: "Lihat peta",
+    visitPlace: "Info kunjungan tempat ini",
+    houseStory: "Cerita rumah adat",
     contactVillage: "Kontak desa",
     destinations: {
       title: "Tempat yang bisa *dikunjungi.*",
@@ -424,6 +426,8 @@ const enDictionary = {
     coordinates: "Coordinates",
     newTab: "in a new tab",
     seeMap: "View map",
+    visitPlace: "Visitor details for this place",
+    houseStory: "Traditional house story",
     contactVillage: "Contact the village",
     destinations: {
       title: "Places you can *visit.*",

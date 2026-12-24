@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { DestinationLocationSummary } from "@/components/public/destination-location-summary";
@@ -15,6 +16,7 @@ import {
   Story,
   StorySection,
 } from "@/components/public/page-parts";
+import { pill } from "@/components/public/pill";
 import { OfficialContactCta } from "@/features/official-contact/official-contact-cta";
 import {
   getPublishedDestinationBySlug,
@@ -22,6 +24,7 @@ import {
   getPublishedDestinations,
 } from "@/features/public-destinations/data";
 import { formatDestinationPrice } from "@/features/public-destinations/model";
+import { getPublishedTraditionalHouses } from "@/features/public-domains/data";
 import { buildPublicMetadata } from "@/features/seo/public-metadata";
 import { PUBLIC_DICTIONARIES } from "@/lib/i18n/dictionaries";
 
@@ -57,9 +60,10 @@ export default async function DestinationDetailPage({
   params,
 }: DestinationDetailPageProps) {
   const { slug } = await params;
-  const [result, list] = await Promise.all([
+  const [result, list, houses] = await Promise.all([
     getPublishedDestinationBySlug(slug),
     getPublishedDestinations(),
+    getPublishedTraditionalHouses(),
   ]);
   if (result.kind === "not-found") notFound();
   if (result.kind !== "ready") {
@@ -67,6 +71,12 @@ export default async function DestinationDetailPage({
   }
 
   const { destination } = result;
+  const house =
+    houses.kind === "ready"
+      ? houses.items.find(
+          ({ linkedDestinationId }) => linkedDestinationId === destination.id,
+        )
+      : undefined;
   const price = formatDestinationPrice(destination.entranceFee);
 
   return (
@@ -108,6 +118,16 @@ export default async function DestinationDetailPage({
         ]}
       >
         <DestinationLocationSummary destination={destination} />
+        {house && (
+          <div className={styles.factActions}>
+            <Link
+              href={`/rumah-adat/${house.slug}`}
+              className={pill("outline")}
+            >
+              {copy.houseStory}
+            </Link>
+          </div>
+        )}
       </FactCards>
       <Story eyebrow={destination.categoryName}>
         <StorySection id="tentang-destinasi" title="Tentang destinasi">

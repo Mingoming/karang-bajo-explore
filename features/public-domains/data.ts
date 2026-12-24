@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { cache } from "react";
 
 import { createClient } from "@/lib/supabase/server";
+import { applyLinkedLocations } from "@/features/public-content/linked-location";
+import { getLinkedLocations } from "@/features/public-content/linked-location-server";
 import { loadPublishedMedia } from "@/features/public-content/server";
 import {
   attachPublicMedia,
@@ -66,6 +68,8 @@ export type PublicTraditionalHouse = PublicContentBase & {
   longitude: number | null;
   googleMapsUrl: string | null;
   visitorInformation: string | null;
+  /** Set only while the linked destination is public too. */
+  linkedDestinationId: string | null;
 };
 export type PublicCulturalEvent = PublicContentBase & {
   description: string;
@@ -175,7 +179,11 @@ async function loadDomain<T extends PublicContentBase>(
     parentIds: result.data.map((row) => row.id),
   });
   if (media === null) return null;
-  return result.data.map((row) =>
+  const rows =
+    config === CONFIGS.houses && result.data.length > 0
+      ? applyLinkedLocations(result.data, await getLinkedLocations("id"))
+      : result.data;
+  return rows.map((row) =>
     attachPublicMedia<T>(mapper(row), media.get(row.id) ?? []),
   );
 }
@@ -285,6 +293,7 @@ function mapHouse(
     longitude: nullableNumber(row.longitude),
     googleMapsUrl: nullableText(row.google_maps_url),
     visitorInformation: nullableText(row.visitor_information),
+    linkedDestinationId: nullableText(row.destination_id),
     isFeatured: booleanValue(row.is_featured),
     displayOrder: numberValue(row.display_order),
     publishedAt: nullableText(row.published_at),
@@ -348,13 +357,25 @@ async function metadata(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from(config.view)
-    .select(`${titleColumn},${summaryColumn}`)
+    .select(
+      config === CONFIGS.houses
+        ? `id,${titleColumn},${summaryColumn}`
+        : `${titleColumn},${summaryColumn}`,
+    )
     .eq("slug", slug)
     .maybeSingle()
     .overrideTypes<Record<string, unknown> | null, { merge: false }>();
   if (error || !data) return null;
+  // The id is only selected for houses, whose name may come from a destination.
+  const [shared] =
+    config === CONFIGS.houses
+      ? applyLinkedLocations(
+          [data as Record<string, unknown> & { id: string }],
+          await getLinkedLocations("id"),
+        )
+      : [data];
   return {
-    title: text(data[titleColumn]),
+    title: text(shared[titleColumn]),
     description: text(data[summaryColumn]),
   };
 }

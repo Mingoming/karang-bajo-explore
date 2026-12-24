@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { AdminCoordinatePicker } from "@/features/admin-map/admin-coordinate-picker";
 import { createDestination, updateDestination } from "./actions";
 import {
@@ -65,6 +65,8 @@ export function DestinationForm({
     destinationAction,
     initialState,
   );
+  // Outside the keyed form, so the choice survives a validation error.
+  const [alsoTraditionalHouse, setAlsoTraditionalHouse] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const feedbackRef = useRef<HTMLDivElement>(null);
 
@@ -615,6 +617,30 @@ export function DestinationForm({
             : "Gambar utama belum tersedia. Publikasi ditunda sampai modul media menambahkan gambar utama."}
         </div>
       </fieldset>
+
+      {mode === "create" ? (
+        <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-4">
+          <input
+            name="also_traditional_house"
+            type="checkbox"
+            checked={alsoTraditionalHouse}
+            onChange={(event) => setAlsoTraditionalHouse(event.target.checked)}
+            disabled={isPending}
+            className="mt-1 size-4 rounded border-slate-400 text-emerald-700 focus:ring-3 focus:ring-emerald-200"
+          />
+          <span>
+            <span className="block text-sm font-semibold text-slate-800">
+              Tampilkan juga sebagai Rumah Adat
+            </span>
+            <span className="mt-1 block text-sm leading-6 text-slate-600">
+              Membuat draf Rumah Adat yang terhubung. Nama, koordinat, dan Maps
+              selanjutnya diubah di Destinasi. Ringkasan dan deskripsi hanya
+              disalin sebagai isi awal; foto, materi budaya, terjemahan, dan
+              penerbitannya diatur di halaman Rumah Adat.
+            </span>
+          </span>
+        </label>
+      ) : null}
 
       <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-6 sm:flex-row sm:items-center sm:justify-between">
         <Link

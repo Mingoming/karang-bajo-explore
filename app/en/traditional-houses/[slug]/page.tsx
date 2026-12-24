@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import styles from "@/components/public/explore.module.css";
@@ -14,13 +15,16 @@ import {
   Story,
   StorySection,
 } from "@/components/public/page-parts";
+import { pill } from "@/components/public/pill";
 import { PublicShell } from "@/components/public/public-shell";
 import {
+  getPublicEnglishDestinationPath,
   getPublicEnglishTraditionalHousePath,
   PUBLIC_ENGLISH_TRADITIONAL_HOUSES_PATH,
 } from "@/config/public-routes";
 import { EnglishOfficialContactCta } from "@/features/official-contact/official-contact-cta";
 import { getEnglishPublicShellData } from "@/features/official-contact/public-shell-data";
+import { getPublishedEnglishDestinations } from "@/features/public-destinations/english-data";
 import {
   getPublishedEnglishTraditionalHouseBySlug,
   getPublishedEnglishTraditionalHouseMetadata,
@@ -74,10 +78,18 @@ export default async function EnglishTraditionalHouseDetailPage({
   const house = result.house;
   if (!house.primaryImage) notFound();
 
-  const [contactResult, list] = await Promise.all([
+  const [contactResult, list, destinations] = await Promise.all([
     getEnglishPublicShellData(),
     getPublishedEnglishTraditionalHouses(),
+    house.linkedDestinationId ? getPublishedEnglishDestinations() : null,
   ]);
+  // The list also drops a destination whose photo is not published in English.
+  const destination =
+    destinations?.kind === "ready"
+      ? destinations.destinations.find(
+          ({ id }) => id === house.linkedDestinationId,
+        )
+      : undefined;
   const contactData =
     contactResult.kind === "ready"
       ? contactResult.data
@@ -115,13 +127,23 @@ export default async function EnglishTraditionalHouseDetailPage({
               },
           ]}
         >
-          {house.googleMapsUrl && (
+          {(house.googleMapsUrl || destination) && (
             <div className={styles.factActions}>
-              <MapsLink
-                href={house.googleMapsUrl}
-                label={ENGLISH_TRADITIONAL_HOUSE_COPY.detail.googleMapsLabel}
-                newTab={copy.newTab}
-              />
+              {destination && (
+                <Link
+                  href={getPublicEnglishDestinationPath(destination.slug)}
+                  className={pill()}
+                >
+                  {copy.visitPlace}
+                </Link>
+              )}
+              {house.googleMapsUrl && (
+                <MapsLink
+                  href={house.googleMapsUrl}
+                  label={ENGLISH_TRADITIONAL_HOUSE_COPY.detail.googleMapsLabel}
+                  newTab={copy.newTab}
+                />
+              )}
             </div>
           )}
         </FactCards>

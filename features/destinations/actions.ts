@@ -58,6 +58,17 @@ function mutationFailureState(
   code: string,
   diagnosticText: string,
 ): DestinationActionState {
+  if (code === "23505" && diagnosticText.includes("traditional_houses_")) {
+    return nextState(previousState, {
+      kind: "duplicate-error",
+      values,
+      fieldErrors: { name: "Sudah ada Rumah Adat dengan nama atau slug ini." },
+      formErrors: [],
+      message:
+        "Belum ada yang tersimpan. Hilangkan centang Rumah Adat, simpan destinasi, lalu hubungkan dari halaman Rumah Adat.",
+    });
+  }
+
   if (isDestinationDuplicateConstraintError(code, diagnosticText)) {
     return nextState(previousState, {
       kind: "duplicate-error",
@@ -114,6 +125,9 @@ export async function createDestination(
   formData: FormData,
 ): Promise<DestinationActionState> {
   const administrator = await requireAdministrator();
+  // Not a destination column, so it must not reach the validator.
+  const alsoTraditionalHouse = formData.get("also_traditional_house") === "on";
+  formData.delete("also_traditional_house");
   const initialValidation = validateDestinationFormData(formData, {
     mode: "create",
     hasThumbnail: false,
@@ -178,13 +192,18 @@ export async function createDestination(
     created_by: administrator.id,
     updated_by: administrator.id,
   };
-  const { data, error } = await supabase
-    .from("destinations")
-    .insert(payload)
-    .select("id,slug")
-    .overrideTypes<{ id: string; slug: string }[], { merge: false }>();
+  const { data, error } = alsoTraditionalHouse
+    ? await supabase.rpc("create_destination_with_traditional_house", {
+        p_destination: payload,
+      })
+    : await supabase
+        .from("destinations")
+        .insert(payload)
+        .select("id,slug")
+        .overrideTypes<{ id: string; slug: string }[], { merge: false }>();
 
-  const createdDestination = data?.length === 1 ? data[0] : null;
+  const createdDestination: { id: string; slug: string } | null =
+    data?.length === 1 ? data[0] : null;
   if (error || !createdDestination) {
     const code = error?.code ?? "unexpected-row-count";
     console.error("Pembuatan destinasi gagal.", { code });
@@ -199,6 +218,7 @@ export async function createDestination(
   const destinationId = createdDestination.id;
   revalidatePath(DESTINATION_LIST_PATH);
   revalidatePath(`${DESTINATION_LIST_PATH}/${destinationId}/edit`);
+  if (alsoTraditionalHouse) revalidatePath("/admin/rumah-adat");
   revalidateEnglishDestinationPaths(createdDestination.slug);
   redirect(`${DESTINATION_LIST_PATH}/${destinationId}/edit?success=created`);
 }

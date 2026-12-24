@@ -12,6 +12,7 @@ export type PublicMapCopy = Readonly<{
   countLabel: (count: number) => string;
   noListItems: string;
   detailsAction: string;
+  traditionalHouseAction: string;
   mapsAction: string;
   newTab: string;
   mapAriaLabel: string;
@@ -42,6 +43,7 @@ export const PUBLIC_MAP_COPY_ID: PublicMapCopy = {
   countLabel: (count) => `${count} lokasi ditampilkan`,
   noListItems: "Belum ada lokasi untuk ditampilkan pada daftar ini.",
   detailsAction: "Lihat detail",
+  traditionalHouseAction: "Halaman Rumah Adat",
   mapsAction: "Buka Google Maps",
   newTab: "petunjuk arah di tab baru",
   mapAriaLabel: "Peta wisata interaktif Desa Karang Bajo",
@@ -74,6 +76,7 @@ export const ENGLISH_PUBLIC_MAP_COPY: PublicMapCopy = {
     `${count} ${count === 1 ? "location" : "locations"} shown`,
   noListItems: "There are no locations to show in this list.",
   detailsAction: "View details",
+  traditionalHouseAction: "Traditional House page",
   mapsAction: "Open Google Maps",
   newTab: "directions in a new tab",
   mapAriaLabel: "Interactive tourism map of Karang Bajo Village",

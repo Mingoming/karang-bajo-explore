@@ -2,12 +2,13 @@ import "server-only";
 
 import { cache } from "react";
 
+import { getPublicEnglishTraditionalHousePath } from "@/config/public-routes";
 import { getPublishedEnglishCulturalEvents } from "@/features/public-cultural-events/english-data";
 import { getPublishedEnglishDestinations } from "@/features/public-destinations/english-data";
 import { getPublishedEnglishHomestays } from "@/features/public-homestays/english-data";
 import { getPublishedEnglishTraditionalHouses } from "@/features/public-traditional-houses/english-data";
 
-import { buildPublicMapMarkers } from "./model";
+import { buildPublicMapMarkers, mergeLinkedPublicMapItems } from "./model";
 import type { PublicMapDataResult } from "./data";
 import { buildEnglishTourismMapItems } from "./english-model";
 
@@ -40,7 +41,16 @@ export const getPublishedEnglishTourismMapData = cache(
       culturalEvents: culturalEventResult.events,
       homestays: homestayResult.homestays,
     });
-    const markers = buildPublicMapMarkers(items);
+    const markers = buildPublicMapMarkers(
+      mergeLinkedPublicMapItems(
+        items,
+        traditionalHouseResult.houses.map((house) => ({
+          id: house.id,
+          href: getPublicEnglishTraditionalHousePath(house.slug),
+          linkedDestinationId: house.linkedDestinationId,
+        })),
+      ),
+    );
 
     return {
       kind: "ready",

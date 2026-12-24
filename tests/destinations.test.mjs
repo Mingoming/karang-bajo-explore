@@ -624,3 +624,37 @@ test("Destination source actions revalidate trusted old and new slugs at runtime
   assert.equal(clientSlug.result.kind, "validation-error");
   assert.deepEqual(clientSlugRuntime.paths, []);
 });
+
+test("the Rumah Adat checkbox saves both through one database call", async () => {
+  const runtime = createDestinationActionRuntime();
+  const calls = [];
+  let response = {
+    data: [{ id: DESTINATION_ACTION_ID, slug: DESTINATION_NEW_SLUG }],
+    error: null,
+  };
+  runtime.client.rpc = (name, args) => {
+    calls.push({ name, args });
+    return Promise.resolve(response);
+  };
+  const formOverrides = { also_traditional_house: "on" };
+
+  const saved = await invokeDestinationAction(runtime, "create", {
+    formOverrides,
+  });
+  assert.match(saved.redirectPath, /success=created$/);
+  assert.equal(calls[0].name, "create_destination_with_traditional_house");
+  assert.equal(calls[0].args.p_destination.status, "draft");
+  assert.equal("also_traditional_house" in calls[0].args.p_destination, false);
+  assert.deepEqual(runtime.writes, []);
+  assert.ok(runtime.paths.includes("/admin/rumah-adat"));
+
+  response = {
+    data: null,
+    error: { code: "23505", message: "traditional_houses_slug_key" },
+  };
+  const clashed = await invokeDestinationAction(runtime, "create", {
+    formOverrides,
+  });
+  assert.equal(clashed.result.kind, "duplicate-error");
+  assert.match(clashed.result.message, /hubungkan dari halaman Rumah Adat/);
+});

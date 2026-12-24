@@ -64,6 +64,8 @@ type HomeBodyProps = Readonly<{
   formatFee: (fee: number | null) => string | null;
   profile: string | null;
   houses: readonly HomeItem[];
+  /** Destinations that are also shown as a traditional house. */
+  houseDestinationIds: readonly string[];
   event: HomeEvent | null;
   stays: readonly HomeStay[];
   tourPackage: HomePackage | null;
@@ -143,6 +145,7 @@ export function HomeBody({
   formatFee,
   profile,
   houses,
+  houseDestinationIds,
   event,
   stays,
   tourPackage,
@@ -166,12 +169,13 @@ export function HomeBody({
     (item) => item !== lead && item.primaryImage,
   );
   // Traditional houses have their own section, so other places come first.
-  const houseTitles = new Set(houses.map((item) => item.title));
   const places = [
-    ...destinations.filter((item) => !houseTitles.has(item.name)),
-    ...destinations.filter((item) => houseTitles.has(item.name)),
+    ...destinations.filter((item) => !houseDestinationIds.includes(item.id)),
+    ...destinations.filter((item) => houseDestinationIds.includes(item.id)),
   ].slice(0, 5);
-  const closing = places.findLast((item) => !houseTitles.has(item.name));
+  const closing = places.findLast(
+    (item) => !houseDestinationIds.includes(item.id),
+  );
   const groups = categories
     .map((category) => ({
       category,

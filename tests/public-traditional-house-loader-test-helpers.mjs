@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+
+import { applyLinkedLocations } from "../features/public-content/linked-location.ts";
 import { stripTypeScriptTypes } from "node:module";
 
 import {
@@ -123,6 +125,8 @@ export async function loadEnglishTraditionalHouseLoaders(runtime) {
     .slice(2)}`;
   globalThis[key] = {
     cache: (loader) => loader,
+    applyLinkedLocations,
+    getLinkedLocations: async () => runtime.linkedLocations ?? [],
     createClient: async () => runtime.client,
     classifyPublishedEnglishTraditionalHouseDetail,
     isNonBlankEnglishTraditionalHouseText,
@@ -148,6 +152,8 @@ export async function loadEnglishTraditionalHouseLoaders(runtime) {
       `data:text/javascript;charset=utf-8,${encodeURIComponent(
         `const deps = globalThis.${key};
 const {
+  applyLinkedLocations,
+  getLinkedLocations,
   cache,
   classifyPublishedEnglishTraditionalHouseDetail,
   isNonBlankEnglishTraditionalHouseText,

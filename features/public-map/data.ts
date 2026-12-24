@@ -12,6 +12,7 @@ import {
 import {
   buildPublicMapMarkers,
   createPublicMapItem,
+  mergeLinkedPublicMapItems,
   type PublicMapItem,
   type PublicMapMarker,
 } from "./model";
@@ -136,7 +137,7 @@ export async function getPublishedPublicMapData(): Promise<PublicMapDataResult> 
     ]),
   );
 
-  const items = [
+  const entries = [
     ...destinationResult.destinations.map((destination) =>
       mapDestination(
         destination,
@@ -148,6 +149,14 @@ export async function getPublishedPublicMapData(): Promise<PublicMapDataResult> 
     ...traditionalHouseResult.items.map(mapTraditionalHouse),
   ].filter(isPublicMapItem);
 
+  const items = mergeLinkedPublicMapItems(
+    entries,
+    traditionalHouseResult.items.map((house) => ({
+      id: house.id,
+      href: `/rumah-adat/${house.slug}` as const,
+      linkedDestinationId: house.linkedDestinationId,
+    })),
+  );
   const markers = buildPublicMapMarkers(items);
 
   return {

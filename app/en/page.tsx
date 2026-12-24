@@ -135,6 +135,9 @@ export default async function EnglishHomePage() {
           summary: item.summary ?? item.description,
           image: item.primaryImage,
         }))}
+        houseDestinationIds={houses.flatMap(
+          (item) => item.linkedDestinationId ?? [],
+        )}
         event={
           event && {
             slug: event.slug,
