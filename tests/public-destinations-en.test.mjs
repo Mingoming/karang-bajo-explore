@@ -234,6 +234,44 @@ test("English destination loader fails closed for unknown categories and query e
   });
 });
 
+test("a failed English photo or category query logs its database code", async (t) => {
+  const log = t.mock.method(console, "error", () => {});
+  for (const failure of ["imageError", "categoryError"]) {
+    const loaders = await loadEnglishDestinationLoaders(
+      createEnglishDestinationLoaderRuntime({
+        parentRows: [row],
+        imageRows: [publishedDestinationImageRow(row.id)],
+        [failure]: { code: "57014" },
+      }),
+    );
+    log.mock.resetCalls();
+    assert.deepEqual(await loaders.getPublishedEnglishDestinations(), {
+      kind: "error",
+    });
+    assert.ok(
+      log.mock.calls.some(
+        ({ arguments: [, details] }) => details?.code === "57014",
+      ),
+      failure,
+    );
+  }
+
+  for (const domain of [
+    "cultural-events",
+    "destinations",
+    "homestays",
+    "tourism-packages",
+    "traditional-houses",
+    "umkms",
+  ]) {
+    assert.doesNotMatch(
+      readFileSync(`features/public-${domain}/english-data.ts`, "utf8"),
+      /error \|\| !Array\.isArray\(data\) \? null/,
+      domain,
+    );
+  }
+});
+
 test("English destination list and detail loaders expose only eligible signed rows", async () => {
   const ready = await loadEnglishDestinationLoaders(
     createEnglishDestinationLoaderRuntime({

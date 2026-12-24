@@ -74,7 +74,13 @@ async function queryEnglishDestinationCategories(
     .order("id", { ascending: true })
     .overrideTypes<EnglishDestinationCategoryRow[], { merge: false }>();
 
-  return error || !Array.isArray(data) ? null : data;
+  if (error || !Array.isArray(data)) {
+    console.error("English destination categories failed to load.", {
+      code: error?.code ?? "malformed-projection",
+    });
+    return null;
+  }
+  return data;
 }
 
 async function queryEnglishDestinationImages(
@@ -91,7 +97,13 @@ async function queryEnglishDestinationImages(
     .order("id", { ascending: true })
     .overrideTypes<PublishedEnglishDestinationImageRow[], { merge: false }>();
 
-  return error || !Array.isArray(data) ? null : data;
+  if (error || !Array.isArray(data)) {
+    console.error("English destination images failed to load.", {
+      code: error?.code ?? "malformed-projection",
+    });
+    return null;
+  }
+  return data;
 }
 
 async function enrichEnglishDestinations(

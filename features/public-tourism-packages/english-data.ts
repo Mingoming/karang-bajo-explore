@@ -95,7 +95,13 @@ async function queryEnglishTourismPackageImages(
       { merge: false }
     >();
 
-  return error || !Array.isArray(data) ? null : data;
+  if (error || !Array.isArray(data)) {
+    console.error("English Tourism Package images failed to load.", {
+      code: error?.code ?? "malformed-projection",
+    });
+    return null;
+  }
+  return data;
 }
 
 async function queryEnglishTourismPackageDestinations(
@@ -113,7 +119,13 @@ async function queryEnglishTourismPackageDestinations(
       { merge: false }
     >();
 
-  return error || !Array.isArray(data) ? null : data;
+  if (error || !Array.isArray(data)) {
+    console.error("English Tourism Package destinations failed to load.", {
+      code: error?.code ?? "malformed-projection",
+    });
+    return null;
+  }
+  return data;
 }
 
 function toTrustedPackageMediaReference(

@@ -77,7 +77,13 @@ async function queryEnglishCulturalEventImages(
     .order("id", { ascending: true })
     .overrideTypes<PublishedEnglishCulturalEventImageRow[], { merge: false }>();
 
-  return error || !Array.isArray(data) ? null : data;
+  if (error || !Array.isArray(data)) {
+    console.error("English cultural event images failed to load.", {
+      code: error?.code ?? "malformed-projection",
+    });
+    return null;
+  }
+  return data;
 }
 
 async function enrichEnglishCulturalEvents(

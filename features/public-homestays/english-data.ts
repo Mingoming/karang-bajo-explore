@@ -69,7 +69,13 @@ async function queryImages(
     .order("display_order", { ascending: true })
     .order("id", { ascending: true })
     .overrideTypes<PublishedEnglishHomestayImageRow[], { merge: false }>();
-  return error || !Array.isArray(data) ? null : data;
+  if (error || !Array.isArray(data)) {
+    console.error("English homestay images failed to load.", {
+      code: error?.code ?? "malformed-projection",
+    });
+    return null;
+  }
+  return data;
 }
 
 async function enrich(
